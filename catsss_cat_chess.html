@@ -1,0 +1,2940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catsss — Cat Chess</title>
+  <style>
+    :root {
+      --bg-main: #302e2b;
+      --bg-panel: #262421;
+      --bg-hover: #3b3834;
+      --border: #3d3b37;
+      --accent: #81b64c;
+      --accent-hover: #95c961;
+      --accent-orange: #e58f2a;
+      --text-main: #ffffff;
+      --text-muted: #b8b6b2;
+      --sq-light: #eeeed2;
+      --sq-dark: #769656;
+      --board-border: #262421;
+    }
+
+    /* Board Themes */
+    body.theme-cardboard {
+      --sq-light: #e5cfa8;
+      --sq-dark: #a67c52;
+      --board-border: #5e4124;
+    }
+    body.theme-night {
+      --sq-light: #4b5563;
+      --sq-dark: #1f2937;
+      --board-border: #0ea5e9;
+    }
+    body.theme-golden {
+      --sq-light: #fef08a;
+      --sq-dark: #ca8a04;
+      --board-border: #facc15;
+    }
+    body.theme-festive {
+      --sq-light: #f0fdf4;
+      --sq-dark: #15803d;
+      --board-border: #dc2626;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+    }
+
+    /* Desktop Left Sidebar */
+    .sidebar {
+      width: 220px;
+      background-color: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 10px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 18px;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+    }
+    .brand-icon {
+      font-size: 1.5rem;
+    }
+    .brand span.accent { color: var(--accent); }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .nav-btn.active {
+      background: rgba(129, 182, 76, 0.16);
+      color: var(--accent);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .profile-card {
+      margin-top: 12px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .profile-card:hover { background: var(--bg-hover); }
+    .pbi-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .profile-info { min-width: 0; }
+    .profile-name { font-size: 0.85rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .profile-meta { font-size: 0.72rem; color: var(--accent); font-weight: 700; }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 60px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      z-index: 40;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .mob-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+    .mob-btn .ico { font-size: 1.25rem; }
+    .mob-btn.active { color: var(--accent); }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .view { display: none; width: 100%; max-width: 1060px; }
+    .view.active { display: block; }
+
+    /* Cards & Buttons */
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-green { background: var(--accent); color: #1b1a18; }
+    .btn-green:hover { background: var(--accent-hover); }
+    .btn-dark { background: var(--bg-hover); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-dark:hover { background: #4a4641; }
+    .btn-orange { background: var(--accent-orange); color: #1b1a18; }
+    .btn-sm { padding: 7px 10px; font-size: 0.78rem; }
+
+    /* Coach White Speech Bubble Banner */
+    .coach-bubble {
+      background: #ffffff;
+      color: #262421;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      margin-bottom: 10px;
+    }
+    .coach-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #f1f0ec;
+      border: 1px solid rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      flex-shrink: 0;
+    }
+    .coach-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+      flex-wrap: wrap;
+    }
+    .turn-dot {
+      width: 11px; height: 11px;
+      border-radius: 3px;
+      border: 1px solid #333;
+      background: #fff;
+      display: inline-block;
+    }
+    .coach-title { font-size: 0.78rem; font-weight: 900; color: #262421; }
+    .coach-sub { font-size: 0.7rem; font-weight: 700; color: #666; margin-left: auto; }
+    .coach-text { font-size: 0.82rem; font-weight: 600; color: #302e2b; line-height: 1.3; }
+
+    /* Play Layout */
+    .play-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 560px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .player-strip {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 8px 0;
+    }
+    .player-strip-left { display: flex; align-items: center; gap: 10px; }
+    .strip-avatar {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+    }
+    .strip-name { font-size: 0.86rem; font-weight: 800; }
+    .strip-elo { font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: rgba(255,255,255,0.1); color: var(--accent-orange); margin-left: 6px; }
+    .strip-sub { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* Board + Eval Bar */
+    .board-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      width: 100%;
+    }
+    .eval-bar {
+      width: 22px;
+      background: #1a1917;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .eval-white {
+      width: 100%;
+      background: #f1f0ec;
+      transition: height 0.35s ease;
+    }
+    .eval-txt {
+      position: absolute;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: 9px;
+      font-weight: 900;
+      pointer-events: none;
+    }
+    .eval-txt.top { top: 4px; color: #fff; }
+    .eval-txt.bot { bottom: 4px; color: #1b1a18; }
+
+    .board-wrap {
+      position: relative;
+      flex: 1;
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      border: 4px solid var(--board-border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+      user-select: none;
+      touch-action: none;
+    }
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
+      height: 100%;
+    }
+    .sq {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .sq.light { background: var(--sq-light); }
+    .sq.dark { background: var(--sq-dark); }
+    .sq.box-tile {
+      box-shadow: inset 0 0 0 3px rgba(180, 83, 9, 0.8);
+      background-image: repeating-linear-gradient(-45deg, rgba(180,83,9,0.12), rgba(180,83,9,0.12) 6px, transparent 6px, transparent 12px);
+    }
+    .sq.shield-on {
+      box-shadow: inset 0 0 0 4px #10b981 !important;
+    }
+    .sq.selected { background: rgba(129, 182, 76, 0.65) !important; }
+    .sq.last-move { background: rgba(247, 236, 94, 0.45) !important; }
+    .sq.in-check { background: rgba(239, 68, 68, 0.7) !important; }
+    .sq-coord-r { position: absolute; top: 2px; left: 3px; font-size: 9px; font-weight: 800; color: rgba(0,0,0,0.5); pointer-events: none; }
+    .sq-coord-c { position: absolute; bottom: 2px; right: 3px; font-size: 9px; font-weight: 800; color: rgba(0,0,0,0.5); pointer-events: none; }
+    .move-dot {
+      position: absolute;
+      width: 28%; height: 28%;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.26);
+      pointer-events: none;
+    }
+    .move-ring {
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 4px solid rgba(0,0,0,0.28);
+      pointer-events: none;
+    }
+    .piece-wrap {
+      width: 86%;
+      height: 86%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      pointer-events: none;
+    }
+    .catnip-badge {
+      position: absolute;
+      top: -2px; right: -2px;
+      width: 17px; height: 17px;
+      border-radius: 50%;
+      background: #9333ea;
+      color: #fff;
+      font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+    .rating-float {
+      position: absolute;
+      top: -2px; right: -2px;
+      z-index: 10;
+      padding: 1px 4px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+      pointer-events: none;
+    }
+    .arrow-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .drag-ghost {
+      position: fixed;
+      width: 60px; height: 60px;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.15);
+      filter: drop-shadow(0 10px 14px rgba(0,0,0,0.55));
+    }
+
+    /* Right Panel */
+    .side-stack { display: flex; flex-direction: column; gap: 12px; }
+    .move-list {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+    }
+    .move-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 9px;
+    }
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: #fff;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    /* Mobile Puzzle / Lesson Container */
+    .narrow-center { max-width: 480px; margin: 0 auto; }
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: #1a1917;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #e58f2a, #ff7f27);
+      transition: width 0.3s ease;
+    }
+    .progress-fill.green {
+      background: linear-gradient(90deg, #6da13c, #81b64c);
+    }
+
+    /* Floating Lesson Nodes */
+    .lesson-path {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 18px 0;
+    }
+    .lesson-node-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .lesson-node-wrap.left { transform: translateX(-36px); }
+    .lesson-node-wrap.right { transform: translateX(36px); }
+    .lesson-node {
+      width: 66px; height: 66px;
+      background: #5b4bdb;
+      border: 4px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      transform: rotate(45deg);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.4);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .lesson-node.circle { border-radius: 50%; transform: none; }
+    .lesson-node.done { background: var(--accent); }
+    .lesson-node:hover { filter: brightness(1.12); }
+    .lesson-node span {
+      transform: rotate(-45deg);
+      font-size: 1.55rem;
+      color: #fff;
+      font-weight: 900;
+    }
+    .lesson-node.circle span { transform: none; }
+    .lesson-node-label { font-size: 0.78rem; font-weight: 800; color: var(--text-muted); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 380px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+
+    /* Fullscreen Login / Onboarding */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, #3b3834 0%, #262421 70%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .login-overlay.open { display: flex; }
+    .login-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #3b3834;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: background 0.15s;
+    }
+    .auth-btn:hover { background: #4a4641; }
+    .coach-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+    .coach-pick {
+      background: var(--bg-main);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .coach-pick.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(129, 182, 76, 0.15);
+    }
+    .coach-pick svg { width: 38px; height: 38px; border-radius: 8px; }
+    .unit-header {
+      width: 100%;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-orange);
+      background: rgba(229, 143, 42, 0.12);
+      border: 1px solid rgba(229, 143, 42, 0.35);
+      border-radius: 999px;
+      padding: 6px 12px;
+      margin: 10px 0 4px;
+    }
+
+    @media (max-width: 860px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .main-content { padding: 12px 10px 76px; }
+      .play-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand" id="secretPawBtn" title="Catsss">
+        <span class="brand-icon" id="brandCatLogo" style="width:32px;height:32px;display:inline-flex;align-items:center;"></span>
+        <div>Cat<span class="accent">sss</span></div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="play"><span class="play-cat-ico" style="width:20px;height:20px;display:inline-flex;"></span> Play</button>
+        <button class="nav-btn" data-tab="puzzles"><span>🧩</span> Puzzles</button>
+        <button class="nav-btn" data-tab="lessons"><span>🎓</span> Lessons</button>
+        <button class="nav-btn" data-tab="review"><span>📊</span> Match Review</button>
+        <button class="nav-btn" data-tab="boards"><span>🎨</span> Boards &amp; Secrets</button>
+        <button class="nav-btn" data-tab="cheat"><span>📖</span> Cheat Sheet</button>
+        <button class="nav-btn" id="sfxToggleBtn" style="margin-top:8px; border:1px solid var(--border);"><span id="sfxIcon">🔊</span> <span id="sfxLabel">SFX: On</span></button>
+      </nav>
+
+      <div class="profile-card" id="openProfileBtn">
+        <div class="pbi-box" id="sidePbi">🐾</div>
+        <div class="profile-info">
+          <div class="profile-name" id="sideUsername">CatPlayer</div>
+          <div class="profile-meta"><span id="sideElo">200</span> MeowLO · <span id="sideTitle">Smol Bean</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ============ 1. PLAY VIEW ============ -->
+      <section id="view-play" class="view active">
+        <div class="play-grid">
+          <!-- Left: Board Column -->
+          <div>
+            <!-- Coach Speech Bubble -->
+            <div class="coach-bubble">
+              <div class="coach-avatar" id="playCoachAvatar">🐈‍⬛</div>
+              <div style="flex:1; min-width:0;">
+                <div class="coach-meta">
+                  <span class="turn-dot" id="playTurnDot"></span>
+                  <span class="coach-title" id="playTurnTitle">White to Move</span>
+                  <span class="coach-sub" id="playCoachName">Maxwell</span>
+                </div>
+                <div class="coach-text" id="playCoachText">Just vibing in a slow circle. Claim a Cardboard Box (d4/e5) or Box Tuck your King!</div>
+              </div>
+            </div>
+
+            <!-- Opponent Strip -->
+            <div class="player-strip">
+              <div class="player-strip-left">
+                <div class="strip-avatar" id="oppAvatar">🤖</div>
+                <div>
+                  <div><span class="strip-name" id="oppName">Zoomies Bot</span><span class="strip-elo" id="oppElo">900</span></div>
+                  <div class="strip-sub" id="oppSub">Dark Team · Fast &amp; chaotic</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.65rem;color:var(--text-muted);font-weight:700;">LIVES</div>
+                <div style="font-size:0.8rem;font-weight:800;" id="botLives">❤️❤️</div>
+              </div>
+            </div>
+
+            <!-- Eval Bar + Board -->
+            <div class="board-row">
+              <div class="eval-bar" title="Live Position Evaluation">
+                <span class="eval-txt top" id="evalTop"></span>
+                <div class="eval-white" id="evalWhite" style="height:50%;"></div>
+                <span class="eval-txt bot" id="evalBot">0.0</span>
+              </div>
+              <div class="board-wrap" id="playBoardWrap">
+                <div class="board-grid" id="playBoard"></div>
+                <svg class="arrow-svg" id="arrowOverlay" viewBox="0 0 800 800"></svg>
+              </div>
+            </div>
+
+            <!-- Player Strip -->
+            <div class="player-strip">
+              <div class="player-strip-left">
+                <div class="strip-avatar" id="playerPbi">🐾</div>
+                <div>
+                  <div><span class="strip-name" id="playerName">CatPlayer</span><span class="strip-elo" id="playerElo" style="color:var(--accent);">200</span></div>
+                  <div class="strip-sub"><span id="phaseLabel">The Unboxening</span> · <span id="orangePill">🍊 2x Ready</span></div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:0.65rem;color:var(--text-muted);font-weight:700;">LIVES</div>
+                <div style="font-size:0.8rem;font-weight:800;" id="playerLives">❤️❤️</div>
+              </div>
+            </div>
+
+            <!-- Double L-Jump Banner -->
+            <div id="doubleJumpBanner" style="display:none; background:var(--accent-orange); color:#1b1a18; padding:10px 12px; border-radius:10px; margin-bottom:8px; justify-content:space-between; align-items:center; font-weight:800; font-size:0.82rem;">
+              <span>🍊 Double L-Jump Bonus! Make a 2nd jump with your Orange Cat.</span>
+              <button class="btn btn-dark btn-sm" id="skipDoubleJumpBtn">Skip</button>
+            </div>
+
+            <!-- Bottom Controls -->
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button class="btn btn-dark" style="flex:1;" id="hintBtn">💡 Hint</button>
+              <button class="btn btn-dark" style="flex:1;" id="undoBtn">‹ Undo</button>
+              <button class="btn btn-green" style="flex:1;" id="newGameBtn">New Game</button>
+            </div>
+          </div>
+
+          <!-- Right: Controls & Move Log -->
+          <div class="side-stack">
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Opponent Mode</span>
+                <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                  <button class="btn btn-green btn-sm" id="modeBotBtn">Bots</button>
+                  <button class="btn btn-dark btn-sm" id="modeCoachBtn">Play Coach</button>
+                  <button class="btn btn-dark btn-sm" id="modeLocalBtn">2P Local</button>
+                  <button class="btn btn-dark btn-sm" id="modeMultiBtn">🌐 Online</button>
+                </div>
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:0.7rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Gamemode</label>
+                <select id="gamemodeSelect" style="margin-top:4px;">
+                  <option value="classic">Classic (2 Lives · d4/e5 Boxes)</option>
+                  <option value="festive">🎄 Festive Snowball (Red/Green + 3 Lives)</option>
+                  <option value="chaos">🍊 Double Orange Chaos (Extra Shields)</option>
+                  <option value="sudden">⚡ Sudden Death (1 Life Only)</option>
+                </select>
+              </div>
+              <div id="botPickerWrap">
+                <select id="botSelect">
+                  <option value="0">Kitten.exe — 250 MeowLO</option>
+                  <option value="1">Sleepy Loaf Bot — 550 MeowLO</option>
+                  <option value="2" selected>Zoomies Bot — 900 MeowLO</option>
+                  <option value="3">Catnip Fiend Bot — 1250 MeowLO</option>
+                  <option value="4">Box Fort Bot — 1600 MeowLO</option>
+                  <option value="5">Hairball Master Bot — 2000 MeowLO</option>
+                  <option value="6">Grandmewster 9000 — 2500 MeowLO</option>
+                  <option value="7">🎅 Santa Paws Bot — 1100 MeowLO (Festive)</option>
+                  <option value="8">☃️ Frosty Loaf Bot — 1450 MeowLO (Festive)</option>
+                  <option value="9">🦌 Rudolph the Red-Nosed Cat — 1850 MeowLO (Festive)</option>
+                </select>
+              </div>
+              <div id="coachOppInfo" style="display:none; font-size:0.8rem; color:var(--accent-orange); font-weight:700; margin-top:6px;">
+                Playing against your active meme coach (1000 MeowLO)!
+              </div>
+              <div id="localOppInfo" style="display:none; font-size:0.8rem; color:var(--accent); font-weight:700; margin-top:6px;">
+                2P Local Mode! Pass &amp; play on the same device.
+              </div>
+              <div id="multiOppInfo" style="display:none; font-size:0.78rem; color:#38bdf8; font-weight:700; margin-top:6px;">
+                <div>Share your move code with a friend to play online!</div>
+                <div style="display:flex; gap:6px; margin-top:6px;">
+                  <input type="text" id="multiCodeInput" placeholder="Paste move e.g. e2e4" style="padding:6px 8px; font-size:0.78rem;" />
+                  <button class="btn btn-green btn-sm" id="applyMultiBtn">Apply</button>
+                  <button class="btn btn-dark btn-sm" id="copyMultiBtn">Copy Last</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <span style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Moves &amp; Ratings</span>
+                <span style="font-size:0.75rem; font-weight:800; color:var(--accent);" id="payoutPreview">Win: +25 MeowLO</span>
+              </div>
+              <div class="move-list" id="moveList">
+                <div style="text-align:center; color:var(--text-muted); padding:18px 0; font-style:italic;">Make a move to start The Unboxening!</div>
+              </div>
+              <div style="font-size:0.7rem; color:var(--text-muted); margin-top:10px;">
+                Tip: Click or drag pieces. Right-click drag on the board to draw arrows!
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. PUZZLES VIEW ============ -->
+      <section id="view-puzzles" class="view">
+        <div class="narrow-center">
+          <!-- Puzzles Mode Picker -->
+          <div id="puzzleHub" class="card" style="text-align:center;">
+            <h2 style="font-size:1.35rem; font-weight:900; margin-bottom:4px;">🧩 Puzzles</h2>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">Choose today's Daily Puzzle or grind through 100+ Normal Puzzles.</p>
+            <div class="grid-2">
+              <button class="btn btn-orange" style="flex-direction:column; padding:18px 12px;" id="pickDailyPuzzleBtn">
+                <span style="font-size:1.8rem;">⭐</span>
+                <span id="dailyBtnTitle">Daily Puzzle</span>
+                <span style="font-size:0.7rem; opacity:0.85;" id="dailyBtnSub">Hard · No Hints</span>
+              </button>
+              <button class="btn btn-green" style="flex-direction:column; padding:18px 12px;" id="pickNormalPuzzlesBtn">
+                <span style="font-size:1.8rem;">🧩</span>
+                <span>Normal Puzzles</span>
+                <span style="font-size:0.7rem; opacity:0.85;">108 Cat-Chess Puzzles</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Puzzle Board -->
+          <div id="puzzleActive" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <button class="btn btn-dark btn-sm" id="pzBackToHubBtn">‹ Puzzle Menu</button>
+              <span style="font-size:0.75rem; font-weight:800; color:var(--accent-orange);" id="pzModeTag">Normal Puzzle</span>
+            </div>
+            <div class="coach-bubble">
+              <div class="coach-avatar" id="pzCoachAvatar"></div>
+              <div style="flex:1; min-width:0;">
+                <div class="coach-meta">
+                  <span class="coach-title" id="pzStatusTitle">White to Move</span>
+                  <span class="badge" id="pzBadge" style="background:var(--accent-orange);">Puzzle</span>
+                </div>
+                <div class="coach-text" id="pzCoachText">Solve this cat-chess puzzle!</div>
+              </div>
+            </div>
+            <div class="board-wrap" style="margin:8px 0;">
+              <div class="board-grid" id="puzzleBoard"></div>
+            </div>
+            <div class="card" style="padding:12px;">
+              <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:800;">
+                <span>Rating: <span id="pzRating" style="color:var(--accent);">0</span> · 🔥 <span id="pzStreak" style="color:var(--accent-orange);">0</span></span>
+                <span>⏱ <span id="pzTimer">00:00</span> · <span id="pzProgressText">0/92</span></span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="pzProgressBar" style="width:15%;"></div>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-dark" style="flex:1;" id="pzHintBtn">💡 Hint</button>
+                <button class="btn btn-dark" style="flex:1;" id="pzPrevBtn">‹ Back</button>
+                <button class="btn btn-green" style="flex:1;" id="pzNextBtn">Forward ›</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3. LESSONS VIEW ============ -->
+      <section id="view-lessons" class="view">
+        <div class="narrow-center">
+          <div id="lessonHub" class="card">
+            <div class="coach-bubble" style="margin-bottom:12px;">
+              <div class="coach-avatar" id="lsHubAvatar"></div>
+              <div style="flex:1; min-width:0;">
+                <div class="coach-title">Interactive Lesson Path</div>
+                <div class="coach-text">Pick a unit node below—each lesson has 4 interactive puzzles!</div>
+              </div>
+            </div>
+            <div class="lesson-path" id="lessonPath"></div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+              <button class="btn btn-dark" id="lsPlayCoachBtn">🐾 Play Coach</button>
+              <button class="btn btn-dark" id="lsLibraryBtn">📖 Cheat Sheet Library</button>
+              <button class="btn btn-green" id="lsNextCta">Next Lesson ›</button>
+            </div>
+          </div>
+
+          <div id="lessonActive" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <button class="btn btn-dark btn-sm" id="lsBackBtn">‹ Lessons</button>
+              <button class="btn btn-dark btn-sm" id="lsCloseBtn">✕</button>
+            </div>
+            <div class="coach-bubble">
+              <div class="coach-avatar" id="lsCoachAvatar"></div>
+              <div style="flex:1; min-width:0;">
+                <div class="coach-title" id="lsTitle">Lesson</div>
+                <div class="coach-text" id="lsPrompt">Follow the coach's instructions!</div>
+              </div>
+            </div>
+            <div class="board-wrap" style="margin:8px 0;">
+              <div class="board-grid" id="lessonBoard"></div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill green" id="lsProgressBar" style="width:25%;"></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-dark" style="flex:1;" id="lsHintBtn">💡 Hint</button>
+              <button class="btn btn-green" style="flex:1;" id="lsNextBtn">Next Lesson ›</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 4. MATCH REVIEW VIEW ============ -->
+      <section id="view-review" class="view">
+        <div id="reviewPicker" class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h2 style="font-size:1.35rem; font-weight:900;">📊 Match Review</h2>
+              <p style="font-size:0.8rem; color:var(--text-muted);">Pick a match to replay it on the board with live evaluation and move ratings.</p>
+            </div>
+            <button class="btn btn-green btn-sm" data-goto="play">Play New Match</button>
+          </div>
+          <div id="matchHistoryList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <div id="reviewReplay" class="narrow-center" style="display:none; max-width:560px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <button class="btn btn-dark btn-sm" id="rvBackBtn">‹ Back to Matches</button>
+            <span style="font-size:0.8rem; font-weight:800; color:var(--accent-orange);" id="rvMatchTitle">vs. Zoomies Bot</span>
+          </div>
+
+          <div class="coach-bubble">
+            <div class="coach-avatar" id="rvCoachAvatar">🐈‍⬛</div>
+            <div style="flex:1; min-width:0;">
+              <div class="coach-meta">
+                <span class="coach-title" id="rvMoveHeader">Starting Position</span>
+                <span class="badge" id="rvRatingBadge" style="display:none;"></span>
+              </div>
+              <div class="coach-text" id="rvCoachText">Use Prev / Next / Play to step through this game.</div>
+            </div>
+          </div>
+
+          <div class="board-row">
+            <div class="eval-bar">
+              <span class="eval-txt top" id="rvEvalTop"></span>
+              <div class="eval-white" id="rvEvalWhite" style="height:50%;"></div>
+              <span class="eval-txt bot" id="rvEvalBot">0.0</span>
+            </div>
+            <div class="board-wrap">
+              <div class="board-grid" id="reviewBoard"></div>
+            </div>
+          </div>
+
+          <div id="rvMoveStrip" style="display:flex; gap:6px; overflow-x:auto; padding:10px 0;"></div>
+
+          <div class="card" style="display:flex; gap:8px; padding:10px;">
+            <button class="btn btn-dark" style="flex:1;" id="rvFirstBtn">«</button>
+            <button class="btn btn-dark" style="flex:1;" id="rvPrevBtn">‹ Prev</button>
+            <button class="btn btn-green" style="flex:1;" id="rvPlayBtn">▶ Play</button>
+            <button class="btn btn-dark" style="flex:1;" id="rvNextBtn">Next ›</button>
+            <button class="btn btn-dark" style="flex:1;" id="rvLastBtn">»</button>
+          </div>
+
+          <div class="card" style="margin-top:10px;">
+            <div style="font-size:0.75rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">Move-by-Move Breakdown</div>
+            <div class="move-list" id="rvFullMoveList" style="max-height:180px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 5. BOARDS & SECRETS VIEW ============ -->
+      <section id="view-boards" class="view">
+        <div class="card" style="margin-bottom:12px;">
+          <h2 style="font-size:1.35rem; font-weight:900; margin-bottom:4px;">🎨 Boards &amp; Secrets</h2>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">Switch board themes and unlock secret styles. Hint: click the Catsss logo 3 times or win a match!</p>
+          <div class="grid-2" id="boardThemeGrid"></div>
+        </div>
+        <div class="card">
+          <h2 style="font-size:1.2rem; font-weight:900; margin-bottom:4px;">🐾 Piece Skins</h2>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">Customize how your cats look on the board.</p>
+          <div class="grid-2" id="pieceSkinGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ 6. CHEAT SHEET VIEW ============ -->
+      <section id="view-cheat" class="view">
+        <div class="card" style="margin-bottom:12px;">
+          <h2 style="font-size:1.35rem; font-weight:900; margin-bottom:8px;">📖 Paw &amp; Order Cheat Sheet</h2>
+          <div class="grid-2">
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:var(--accent-orange); margin-bottom:4px;">📦 Too Cozy (Cardboard Boxes)</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">d4 and e5 grant a 1-turn shield to non-Box-King pieces parked there.</p>
+            </div>
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:var(--accent-orange); margin-bottom:4px;">❤️ Nine Lives Escape</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">First checkmate against a 2-life Box King scampers to a safe adjacent square and drops to 1 life.</p>
+            </div>
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:var(--accent-orange); margin-bottom:4px;">🍊 Double L-Jump</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">Once per game, capturing a Tuxedo Cat with an Orange Cat unlocks a bonus 2nd L-jump.</p>
+            </div>
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:var(--accent-orange); margin-bottom:4px;">🌿 Catnip Promotion &amp; Box Tuck</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">Reaching the back rank keeps your cat look + adds a Catnip power. Box Tucking castles your Box King!</p>
+            </div>
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:#10b981; margin-bottom:4px;">🐾 The EH Gambit (Purrfect Sacrifice)</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">Sacrifice a piece right in front of the enemy Box King to bait them—and mate on the very next move!</p>
+            </div>
+            <div class="card" style="background:var(--bg-main);">
+              <div style="font-weight:900; color:#38bdf8; margin-bottom:4px;">🎄 Festive Snowball Mode</div>
+              <p style="font-size:0.78rem; color:var(--text-muted);">3 Nine Lives each + festive red/green board styling with Santa Paws, Frosty Loaf &amp; Rudolph bots!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-nav">
+    <button class="mob-btn active" data-tab="play"><span class="ico play-cat-ico" style="width:22px;height:22px;display:inline-flex;"></span>Play</button>
+    <button class="mob-btn" data-tab="puzzles"><span class="ico">🧩</span>Puzzles</button>
+    <button class="mob-btn" data-tab="lessons"><span class="ico">🎓</span>Lessons</button>
+    <button class="mob-btn" data-tab="review"><span class="ico">📊</span>Review</button>
+    <button class="mob-btn" data-tab="boards"><span class="ico">🎨</span>Boards</button>
+    <button class="mob-btn" data-tab="cheat"><span class="ico">📖</span>Guide</button>
+  </nav>
+
+  <!-- Profile Modal -->
+  <div class="modal-backdrop" id="profileModal">
+    <div class="modal-box">
+      <h3 style="font-size:1.15rem; font-weight:900; margin-bottom:12px;">Profile, PFP &amp; Meme Coach</h3>
+      <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Username</label>
+      <input type="text" id="inputUsername" maxlength="18" style="margin:4px 0 10px;" />
+      <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Profile Picture (PFP)</label>
+      <div id="pfpPicker" style="display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 10px;">
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="auto">Rank</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="🐱">🐱</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="🐈‍⬛">🐈‍⬛</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="🍊">🍊</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="🎅">🎅</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="☃️">☃️</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="👑">👑</button>
+        <button type="button" class="btn btn-dark btn-sm" data-pfp="📦">📦</button>
+      </div>
+      <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">Coach (All 1000 MeowLO)</label>
+      <select id="inputCoach" style="margin:4px 0 16px;">
+        <option value="maxwell">Maxwell the Spinning Cat</option>
+        <option value="bongo">Bongo Cat</option>
+        <option value="huh">Huh? Cat</option>
+        <option value="smudge">Smudge the Table Cat</option>
+        <option value="orange">Orange Cat ("One Brain Cell")</option>
+        <option value="santa">🎅 Santa Paws (Festive Coach)</option>
+        <option value="elf">🧝 Elf Cat (Festive Coach)</option>
+      </select>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-green" style="flex:1;" id="saveProfileBtn">Save</button>
+        <button class="btn btn-dark" id="closeProfileBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Catnip Promotion Modal -->
+  <div class="modal-backdrop" id="catnipModal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:2.4rem;">🌿✨</div>
+      <h3 style="font-size:1.2rem; font-weight:900; margin:4px 0;">Catnip Triggered!</h3>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:14px;">Your Tuxedo Cat keeps its silhouette and gains one permanent power:</p>
+      <div class="grid-2">
+        <button class="btn btn-dark" data-promo="Q">Maine Coon (Queen)</button>
+        <button class="btn btn-dark" data-promo="R">Brit. Shorthair (Rook)</button>
+        <button class="btn btn-dark" data-promo="B">Sphynx (Bishop)</button>
+        <button class="btn btn-dark" data-promo="N">Orange Cat (Knight)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop" id="gameOverModal">
+    <div class="modal-box" style="text-align:center;">
+      <div style="font-size:3rem;" id="goEmoji">👑🐱</div>
+      <h3 style="font-size:1.4rem; font-weight:900; margin:4px 0;" id="goTitle">Boxed In!</h3>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;" id="goDesc">You trapped the enemy Box King.</p>
+      <div style="background:var(--bg-main); border:1px solid var(--accent-orange); border-radius:10px; padding:10px; color:var(--accent-orange); font-weight:900; margin-bottom:8px;" id="goElo">+30 MeowLO!</div>
+      <div id="goRewards" style="font-size:0.78rem; color:#facc15; font-weight:800; margin-bottom:14px;"></div>
+      <button class="btn btn-green" style="width:100%;" id="goPlayAgainBtn">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Fullscreen Login / Onboarding Overlay -->
+  <div class="login-overlay" id="loginOverlay">
+    <div class="login-card">
+      <div style="text-align:center; margin-bottom:14px;">
+        <div id="loginCatHero" style="width:68px;height:68px;margin:0 auto 6px;"></div>
+        <h2 style="font-size:1.5rem; font-weight:900;">Play Catsss.<br/>Have Fun!</h2>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:4px;">Sign in, pick your username, password &amp; meme coach.</p>
+      </div>
+
+      <div id="loginStepAuth">
+        <button class="auth-btn" id="authGoogleBtn"><span>G</span> Continue with Google</button>
+        <button class="auth-btn" id="authAppleBtn"><span></span> Continue with Apple</button>
+        <div style="text-align:center; font-size:0.72rem; color:var(--text-muted); margin:8px 0; font-weight:800;">OR EMAIL</div>
+        <input type="text" id="loginEmail" placeholder="Email address" style="margin-bottom:8px;" />
+        <input type="password" id="loginPassword" placeholder="Password" style="margin-bottom:10px;" />
+        <button class="btn btn-green" style="width:100%;" id="authEmailBtn">Continue with Email</button>
+      </div>
+
+      <div id="loginStepSetup" style="display:none;">
+        <label style="font-size:0.72rem; font-weight:800; color:var(--text-muted);">Choose Username</label>
+        <input type="text" id="loginUsername" maxlength="18" placeholder="e.g. WhiskerKing" style="margin:4px 0 8px;" />
+        <label style="font-size:0.72rem; font-weight:800; color:var(--text-muted);">Set Password (saved locally)</label>
+        <input type="password" id="loginSetupPass" placeholder="Create password" style="margin:4px 0 10px;" />
+        <label style="font-size:0.72rem; font-weight:800; color:var(--text-muted);">Pick Your Meme Coach</label>
+        <div class="coach-grid" id="loginCoachGrid"></div>
+        <button class="btn btn-green" style="width:100%;" id="finishOnboardingBtn">Start Playing 🐾</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+      const RATINGS = {
+        Purrfect: { sym: '🐾✨', label: 'Purrfect!', bg: '#06b6d4', bonus: 5 },
+        LockedIn: { sym: '👁️🐱', label: 'Locked In!', bg: '#8b5cf6', bonus: 3 },
+        Booked:   { sym: '📖🐱', label: 'Booked!', bg: '#d97706', bonus: 2 },
+        Nice:     { sym: '😺', label: 'Nice!', bg: '#81b64c', bonus: 1 },
+        Tricky:   { sym: '👀🐱', label: 'Tricky!', bg: '#3b82f6', bonus: 2 },
+        Hissed:   { sym: '😾💢', label: 'Hissed!', bg: '#f97316', bonus: 2 },
+        Meh:      { sym: '🥱🐱', label: 'Meh', bg: '#6b7280', bonus: 0 },
+        Hurrible: { sym: '🙀', label: 'Hurrible!', bg: '#ef4444', bonus: -2 }
+      };
+
+      const BOTS = [
+        { name: 'Kitten.exe', elo: 250, sub: 'Random & goofy', rand: 0.85 },
+        { name: 'Sleepy Loaf Bot', elo: 550, sub: 'Loves Cardboard Boxes', rand: 0.5 },
+        { name: 'Zoomies Bot', elo: 900, sub: 'Fast & chaotic', rand: 0.3 },
+        { name: 'Catnip Fiend Bot', elo: 1250, sub: 'Pushes pawns hard', rand: 0.18 },
+        { name: 'Box Fort Bot', elo: 1600, sub: 'Stubborn defender', rand: 0.08 },
+        { name: 'Hairball Master Bot', elo: 2000, sub: 'Sharp punisher', rand: 0.03 },
+        { name: 'Grandmewster 9000', elo: 2500, sub: 'Ruthless engine', rand: 0.0 },
+        { name: '🎅 Santa Paws Bot', elo: 1100, sub: 'Festive gift-giver', rand: 0.25 },
+        { name: '☃️ Frosty Loaf Bot', elo: 1450, sub: 'Chill winter defender', rand: 0.12 },
+        { name: '🦌 Rudolph Cat Bot', elo: 1850, sub: 'Fast sleigh-zoomies', rand: 0.05 }
+      ];
+
+      const COACHES = {
+        maxwell: { name: 'Maxwell the Spinning Cat', emoji: '🐈‍⬛', q: { Purrfect: 'Whoa, smooth spin!', LockedIn: 'Steady rotation—saved it!', Booked: 'Classic opening spin.', Nice: 'Solid spin. Very balanced.', Tricky: 'Spinning the other way?', Hissed: 'Spin right at their Box King!', Meh: 'It happens. Keep rotating.', Hurrible: 'Oops, spun off the table!' } },
+        bongo:   { name: 'Bongo Cat', emoji: '🥁', q: { Purrfect: 'BONGO BONGO! Cooked them!', LockedIn: 'FAST PAWS! Clutch save!', Booked: 'SMACK! Clean Unboxening!', Nice: 'Good beat! Keep pushing!', Tricky: 'Sneaky fast tap!', Hissed: 'SLAP! Box King on notice!', Meh: 'Too slow! Smack a pawn forward!', Hurrible: 'Hit the wrong drum!' } },
+        huh:     { name: 'Huh? Cat', emoji: '😳', q: { Purrfect: 'Wait... you calculated that??', LockedIn: 'Okay I didn’t see that save. Nice.', Booked: 'Standard stuff.', Nice: 'Huh? Actually really solid.', Tricky: 'What are you even cooking?', Hissed: 'Hissed! Make them panic.', Meh: 'Huh? That did nothing.', Hurrible: 'Huh?? You hung that piece!' } },
+        smudge:  { name: 'Smudge the Table Cat', emoji: '🥗', q: { Purrfect: 'Pure salad-bowl dominance.', LockedIn: 'Held the line!', Booked: 'Stay behind the wall.', Nice: 'Let them yell about it.', Tricky: 'Good Naptime bait.', Hissed: 'Move away from my salad.', Meh: 'Lazy even for a loaf.', Hurrible: 'Now they’re yelling for a reason.' } },
+        orange:  { name: 'Orange Cat', emoji: '🍊', q: { Purrfect: 'WE HAD THE BRAIN CELL TODAY??', LockedIn: 'Accidentally big-brain!', Booked: 'Push everything and vibe!', Nice: 'Oooh shiny move!', Tricky: 'Idk what this does either!', Hissed: 'YES! YELL AT THEIR BOX!', Meh: 'Brain cell bounced away.', Hurrible: 'No brain cell detected.' } },
+        santa:   { name: 'Santa Paws', emoji: '🎅', q: { Purrfect: 'HO HO MEOW! Straight on the nice list!', LockedIn: 'Wrapped that defense like a gift!', Booked: 'Classic chimney opening!', Nice: 'Jingle-worthy move!', Tricky: 'Sneaky elf energy!', Hissed: 'Coal in their Cardboard Box!', Meh: 'A little sleepy after milk & cookies.', Hurrible: 'Uh-oh, naughty list blunder!' } },
+        elf:     { name: 'Elf Cat', emoji: '🧝', q: { Purrfect: 'Sleigh-bell brilliance!', LockedIn: 'Saved Christmas!', Booked: 'By the North Pole book!', Nice: 'Very merry move!', Tricky: 'Up to some tinsel mischief!', Hissed: 'Frosty check!', Meh: 'Drop a treat and keep going.', Hurrible: 'Tangled in the lights!' } }
+      };
+
+      // Illustrated meme-style SVG portraits (no emojis!)
+      function coachSVG(id) {
+        if (id === 'huh') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#d9d6cf"/><path d="M10 58 Q10 26 20 14 L27 24 L37 24 L44 14 Q54 26 54 58 Z" fill="#f3f1ed" stroke="#4a4641" stroke-width="2"/><path d="M14 26 Q24 18 30 26" fill="#6d6861"/><path d="M36 22 Q46 18 50 30" fill="#6d6861"/><circle cx="23" cy="34" r="6" fill="#fff" stroke="#222" stroke-width="1.5"/><circle cx="22" cy="34" r="3.2" fill="#111"/><circle cx="41" cy="34" r="6" fill="#fff" stroke="#222" stroke-width="1.5"/><circle cx="40" cy="34" r="3.2" fill="#111"/><ellipse cx="32" cy="43" rx="3.5" ry="2.5" fill="#e5989b"/><path d="M27 49 Q32 46 37 49" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/><text x="45" y="18" font-size="11" font-weight="900" fill="#222">?</text></svg>`;
+        }
+        if (id === 'maxwell') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#dbeafe"/><ellipse cx="32" cy="42" rx="22" ry="14" fill="#1f2937"/><path d="M16 40 Q14 20 22 14 L28 24 L36 24 L42 14 Q50 20 48 40 Z" fill="#111827"/><path d="M24 44 L32 38 L40 44 L38 54 L26 54 Z" fill="#f8fafc"/><circle cx="26" cy="30" r="2.8" fill="#fef08a"/><circle cx="38" cy="30" r="2.8" fill="#fef08a"/><polygon points="30,35 34,35 32,38" fill="#f472b6"/></svg>`;
+        }
+        if (id === 'bongo') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#fef3c7"/><path d="M12 46 Q12 18 22 14 L28 23 L36 23 L42 14 Q52 18 52 46 Z" fill="#fff" stroke="#1f2937" stroke-width="2.5"/><rect x="4" y="42" width="56" height="18" rx="4" fill="#e5e7eb" stroke="#1f2937" stroke-width="2"/><ellipse cx="20" cy="44" rx="8" ry="5" fill="#fff" stroke="#1f2937" stroke-width="2"/><ellipse cx="44" cy="44" rx="8" ry="5" fill="#fff" stroke="#1f2937" stroke-width="2"/><circle cx="25" cy="30" r="2.2" fill="#111"/><circle cx="39" cy="30" r="2.2" fill="#111"/><path d="M28 35 Q32 39 36 35" fill="none" stroke="#111" stroke-width="2"/></svg>`;
+        }
+        if (id === 'smudge') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#e0f2fe"/><path d="M14 54 Q14 20 22 14 L28 24 L36 24 L42 14 Q50 20 50 54 Z" fill="#fff" stroke="#64748b" stroke-width="2"/><path d="M22 32 L28 34 M42 32 L36 34" stroke="#111" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="32" cy="46" rx="18" ry="7" fill="#cbd5e1"/><circle cx="26" cy="44" r="4" fill="#4ade80"/><circle cx="34" cy="45" r="4" fill="#22c55e"/><circle cx="39" cy="43" r="3.5" fill="#86efac"/></svg>`;
+        }
+        if (id === 'orange') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#ffedd5"/><path d="M12 58 Q12 22 22 12 L28 22 L36 22 L42 12 Q52 22 52 58 Z" fill="#f97316" stroke="#9a3412" stroke-width="2"/><circle cx="24" cy="34" r="4.5" fill="#fff"/><circle cx="24" cy="34" r="2.5" fill="#111"/><circle cx="40" cy="34" r="4.5" fill="#fff"/><circle cx="40" cy="34" r="2.5" fill="#111"/><path d="M28 45 Q32 49 36 45" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="9" r="3.5" fill="#facc15"/></svg>`;
+        }
+        if (id === 'santa') {
+          return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#dcfce7"/><path d="M14 58 Q14 26 24 20 L40 20 Q50 26 50 58 Z" fill="#f8fafc" stroke="#475569" stroke-width="2"/><path d="M16 24 L32 6 L48 24 Z" fill="#dc2626"/><rect x="14" y="21" width="36" height="6" rx="3" fill="#fff"/><circle cx="32" cy="6" r="4" fill="#fff"/><circle cx="25" cy="36" r="2.8" fill="#111"/><circle cx="39" cy="36" r="2.8" fill="#111"/><polygon points="29,42 35,42 32,46" fill="#dc2626"/></svg>`;
+        }
+        return `<svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="12" fill="#fee2e2"/><path d="M14 58 Q14 26 24 20 L40 20 Q50 26 50 58 Z" fill="#fde68a" stroke="#92400e" stroke-width="2"/><path d="M16 24 L32 6 L48 24 Z" fill="#16a34a"/><rect x="14" y="21" width="36" height="6" rx="3" fill="#dc2626"/><circle cx="32" cy="6" r="4" fill="#facc15"/><circle cx="25" cy="36" r="2.8" fill="#111"/><circle cx="39" cy="36" r="2.8" fill="#111"/></svg>`;
+      }
+
+      const RANKS = [
+        { min: 0, max: 399, title: 'Smol Bean', pbi: '🐾' },
+        { min: 400, max: 799, title: 'Sleepy Loaf', pbi: '🍞' },
+        { min: 800, max: 1199, title: 'One-Brain-Cell', pbi: '🍊' },
+        { min: 1200, max: 1599, title: 'Zoomies Spec.', pbi: '💨' },
+        { min: 1600, max: 1999, title: 'Cardboard Capt.', pbi: '📦' },
+        { min: 2000, max: 2399, title: 'Absolute Unit', pbi: '🦁' },
+        { min: 2400, max: 99999, title: 'Grandmewster', pbi: '👑' }
+      ];
+
+      const THEMES = [
+        { id: 'default', name: 'Classic Green & Cream', desc: 'Authentic Chess.com board colors', c1: '#eeeed2', c2: '#769656', secret: false },
+        { id: 'cardboard', name: 'Cardboard Cafe', desc: 'Warm shipping-box tones', c1: '#e5cfa8', c2: '#a67c52', secret: false },
+        { id: 'night', name: 'Night Zoomies', desc: 'Sleek dark slate at 3 AM', c1: '#4b5563', c2: '#1f2937', secret: false },
+        { id: 'festive', name: '🎄 Festive Holiday', desc: 'Snowy white, holly green & ribbon red', c1: '#f0fdf4', c2: '#15803d', secret: false },
+        { id: 'golden', name: 'Golden Litterbox', desc: 'SECRET! Click Catsss logo 3× or win a match', c1: '#fef08a', c2: '#ca8a04', secret: true }
+      ];
+
+      const SKINS = [
+        { id: 'classic', name: 'Classic Cats', desc: 'Cream & Charcoal IRL fur', secret: false },
+        { id: 'ginger', name: 'Ginger vs Void', desc: 'Orange Tabby vs Shadow Cat', secret: false },
+        { id: 'snow', name: 'Snow vs Cocoa', desc: 'Pure White vs Warm Chocolate', secret: false },
+        { id: 'neon', name: 'Neon Cyber', desc: 'Glowing Cyan vs Hot Pink', secret: false },
+        { id: 'candy', name: '🎄 Candy Cane', desc: 'SECRET! Finish Unit 4 (Christmas Special)', secret: true },
+        { id: 'goldskin', name: '👑 Royal Gold', desc: 'SECRET! Type code "MEOWVIP" in Boards & Secrets', secret: true }
+      ];
+
+      // Crisp inline SVG cat pieces
+      function catSVG(type, color) {
+        const w = color === 'w';
+        const skin = (typeof profile !== 'undefined' && profile.skin) ? profile.skin : 'classic';
+        let fur = w ? '#f7f1e3' : '#2d3138';
+        let shade = w ? '#d6c8b0' : '#181a1f';
+        let stroke = w ? '#4b3e2e' : '#0f1014';
+        let eye = w ? '#2c7a4b' : '#f59e0b';
+        let nose = w ? '#e17055' : '#f472b6';
+        if (skin === 'ginger') {
+          fur = w ? '#f59e0b' : '#111827';
+          shade = w ? '#d97706' : '#030712';
+          eye = w ? '#1e293b' : '#facc15';
+        } else if (skin === 'snow') {
+          fur = w ? '#ffffff' : '#5c3a21';
+          shade = w ? '#e2e8f0' : '#3d2414';
+          eye = w ? '#38bdf8' : '#fde047';
+        } else if (skin === 'neon') {
+          fur = w ? '#22d3ee' : '#ec4899';
+          shade = w ? '#0891b2' : '#be185d';
+          stroke = '#0f172a';
+          eye = '#ffffff';
+        } else if (skin === 'candy') {
+          fur = w ? '#ef4444' : '#16a34a';
+          shade = w ? '#fecaca' : '#bbf7d0';
+          stroke = '#7f1d1d';
+          eye = '#fef08a';
+        } else if (skin === 'goldskin') {
+          fur = w ? '#facc15' : '#78350f';
+          shade = w ? '#eab308' : '#451a03';
+          stroke = '#422006';
+          eye = '#ffffff';
+        }
+        switch (type) {
+          case 'K':
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <polygon points="18,52 82,52 88,88 12,88" fill="#c68b59" stroke="#5c3a21" stroke-width="4" stroke-linejoin="round"/>
+              <polygon points="12,52 24,42 76,42 88,52" fill="#d9a06a" stroke="#5c3a21" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M32 52 Q30 30 38 18 L44 32 L56 32 L62 18 Q70 30 68 52 Z" fill="${fur}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+              <polygon points="40,16 44,6 50,15 56,6 60,16" fill="#facc15" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>
+              <circle cx="43" cy="40" r="3" fill="${eye}"/><circle cx="57" cy="40" r="3" fill="${eye}"/>
+              <path d="M47 45 L50 48 L53 45" fill="none" stroke="${nose}" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>`;
+          case 'Q':
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <path d="M18 82 Q10 56 26 42 Q20 20 34 10 L42 28 Q50 24 58 28 L66 10 Q80 20 74 42 Q90 56 82 82 Q50 92 18 82 Z" fill="${shade}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M26 78 Q22 54 34 40 Q32 28 38 22 L44 34 L56 34 L62 22 Q68 28 66 40 Q78 54 74 78 Z" fill="${fur}" stroke="${stroke}" stroke-width="2.5"/>
+              <circle cx="42" cy="49" r="3.5" fill="${eye}"/><circle cx="58" cy="49" r="3.5" fill="${eye}"/>
+              <polygon points="47,55 53,55 50,59" fill="${nose}"/>
+            </svg>`;
+          case 'R':
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <rect x="22" y="38" width="56" height="48" rx="22" fill="${fur}" stroke="${stroke}" stroke-width="4"/>
+              <path d="M28 40 L26 20 L42 32 L58 32 L74 20 L72 40" fill="${fur}" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"/>
+              <circle cx="40" cy="52" r="4" fill="${eye}"/><circle cx="60" cy="52" r="4" fill="${eye}"/>
+              <polygon points="47,59 53,59 50,63" fill="${nose}"/>
+            </svg>`;
+          case 'B':
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <path d="M36 86 L40 50 Q26 42 16 14 Q36 22 44 36 L56 36 Q64 22 84 14 Q74 42 60 50 L64 86 Z" fill="${w ? '#f3cfc6' : '#635c63'}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+              <ellipse cx="43" cy="50" rx="3.5" ry="4.5" fill="${eye}"/><ellipse cx="57" cy="50" rx="3.5" ry="4.5" fill="${eye}"/>
+              <polygon points="48,58 52,58 50,61" fill="${nose}"/>
+            </svg>`;
+          case 'N':
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <path d="M20 76 Q6 60 18 42 Q26 52 28 66" fill="none" stroke="#e67e22" stroke-width="7" stroke-linecap="round"/>
+              <path d="M28 84 L32 54 Q26 38 36 22 L44 32 L58 28 L66 16 Q76 32 72 52 L76 84 Z" fill="${w ? '#f39c12' : '#d35400'}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+              <circle cx="46" cy="48" r="3.5" fill="#1e293b"/><circle cx="60" cy="46" r="3.5" fill="#1e293b"/>
+              <polygon points="51,53 56,52 54,56" fill="#fbcfe8"/>
+            </svg>`;
+          default:
+            return `<svg viewBox="0 0 100 100" width="100%" height="100%">
+              <path d="M28 86 L30 56 Q28 38 36 24 L44 34 L56 34 L64 24 Q72 38 70 56 L72 86 Z" fill="${w ? '#2c3e50' : '#111827'}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/>
+              <polygon points="36,86 50,58 64,86" fill="#f8fafc"/>
+              <circle cx="43" cy="46" r="3.2" fill="${eye}"/><circle cx="57" cy="46" r="3.2" fill="${eye}"/>
+              <polygon points="48,52 52,52 50,55" fill="#f472b6"/>
+            </svg>`;
+        }
+      }
+
+      // Safe localStorage helpers
+      function loadJSON(key, fallback) {
+        try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+      }
+      function saveVal(key, val) {
+        try { localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val)); } catch {}
+      }
+
+      // App State
+      const profile = {
+        username: localStorage.getItem('po_user') || 'CatPlayer',
+        loggedIn: localStorage.getItem('po_loggedin') === '1',
+        authProvider: localStorage.getItem('po_auth') || 'email',
+        meowlo: parseInt(localStorage.getItem('po_elo') || '200', 10) || 200,
+        coach: localStorage.getItem('po_coach') || 'maxwell',
+        pfp: localStorage.getItem('po_pfp') || 'auto',
+        theme: localStorage.getItem('po_theme') || 'default',
+        skin: localStorage.getItem('po_skin') || 'classic',
+        dailyDoneDate: localStorage.getItem('po_daily_done') || '',
+        goldenUnlocked: localStorage.getItem('po_golden') === '1',
+        candyUnlocked: localStorage.getItem('po_candy') === '1',
+        goldSkinUnlocked: localStorage.getItem('po_goldskin') === '1',
+        unitTrophies: loadJSON('po_unit_trophies', []),
+        sfxEnabled: localStorage.getItem('po_sfx') !== '0',
+        puzzlesSolved: loadJSON('po_pz_solved', []),
+        lessonsDone: loadJSON('po_ls_done', [])
+      };
+      // Dedicated harder Daily Puzzles (complex positions, zero hints!)
+      const DAILY_PUZZLES = [
+        {
+          title: 'Daily: Crowded Back-Rank Trap',
+          prompt: 'HARD DAILY: Find the winning breakthrough. Zero hints!',
+          from: { r: 7, c: 0 }, to: { r: 0, c: 0 },
+          setup: () => {
+            const b = makeEmpty();
+            place(b, 0, 6, 'b', 'K'); place(b, 1, 5, 'b', 'P'); place(b, 1, 6, 'b', 'P'); place(b, 1, 7, 'b', 'P');
+            place(b, 2, 2, 'b', 'N'); place(b, 2, 5, 'b', 'B'); place(b, 3, 3, 'b', 'Q'); place(b, 3, 0, 'b', 'R');
+            place(b, 7, 0, 'w', 'R'); place(b, 7, 4, 'w', 'K'); place(b, 5, 4, 'w', 'Q'); place(b, 4, 2, 'w', 'B');
+            place(b, 6, 5, 'w', 'P'); place(b, 6, 6, 'w', 'P'); place(b, 6, 7, 'w', 'P'); place(b, 5, 5, 'w', 'N');
+            return b;
+          }
+        },
+        {
+          title: 'Daily: Royal Orange Fork',
+          prompt: 'HARD DAILY: Fork the Box King and Maine Coon. Zero hints!',
+          from: { r: 5, c: 3 }, to: { r: 3, c: 4 },
+          setup: () => {
+            const b = makeEmpty();
+            place(b, 1, 3, 'b', 'K'); place(b, 1, 5, 'b', 'Q'); place(b, 0, 0, 'b', 'R'); place(b, 0, 7, 'b', 'R');
+            place(b, 2, 1, 'b', 'P'); place(b, 2, 2, 'b', 'P'); place(b, 2, 6, 'b', 'B'); place(b, 2, 7, 'b', 'P');
+            place(b, 5, 3, 'w', 'N'); place(b, 7, 4, 'w', 'K'); place(b, 6, 3, 'w', 'P'); place(b, 6, 4, 'w', 'P');
+            place(b, 5, 2, 'w', 'B'); place(b, 7, 3, 'w', 'Q'); place(b, 7, 0, 'w', 'R');
+            return b;
+          }
+        },
+        {
+          title: 'Daily: Maine Coon Sacrifice',
+          prompt: 'HARD DAILY: Break through the enemy defense. Zero hints!',
+          from: { r: 4, c: 4 }, to: { r: 1, c: 4 },
+          setup: () => {
+            const b = makeEmpty();
+            place(b, 0, 4, 'b', 'K'); place(b, 1, 4, 'b', 'R'); place(b, 0, 3, 'b', 'B'); place(b, 0, 5, 'b', 'B');
+            place(b, 1, 0, 'b', 'P'); place(b, 1, 1, 'b', 'P'); place(b, 2, 6, 'b', 'N'); place(b, 1, 7, 'b', 'P');
+            place(b, 4, 4, 'w', 'Q'); place(b, 2, 3, 'w', 'N'); place(b, 7, 4, 'w', 'K'); place(b, 5, 1, 'w', 'B');
+            place(b, 6, 0, 'w', 'P'); place(b, 6, 1, 'w', 'P'); place(b, 7, 0, 'w', 'R'); place(b, 7, 7, 'w', 'R');
+            return b;
+          }
+        },
+        {
+          title: 'Daily: Sphynx Pin Breaker',
+          prompt: 'HARD DAILY: Unleash the diagonal attack. Zero hints!',
+          from: { r: 4, c: 2 }, to: { r: 1, c: 5 },
+          setup: () => {
+            const b = makeEmpty();
+            place(b, 0, 4, 'b', 'K'); place(b, 1, 5, 'b', 'P'); place(b, 0, 6, 'b', 'N'); place(b, 0, 3, 'b', 'Q');
+            place(b, 0, 0, 'b', 'R'); place(b, 1, 0, 'b', 'P'); place(b, 2, 2, 'b', 'N'); place(b, 1, 7, 'b', 'P');
+            place(b, 4, 2, 'w', 'B'); place(b, 3, 7, 'w', 'Q'); place(b, 7, 4, 'w', 'K'); place(b, 5, 2, 'w', 'N');
+            place(b, 6, 4, 'w', 'P'); place(b, 6, 5, 'w', 'P'); place(b, 7, 0, 'w', 'R');
+            return b;
+          }
+        }
+      ];
+
+      function updateDailyBtnState() {
+        const doneToday = profile.dailyDoneDate === new Date().toDateString();
+        const btn = $('pickDailyPuzzleBtn');
+        if (!btn) return;
+        btn.disabled = doneToday;
+        btn.style.opacity = doneToday ? '0.45' : '1';
+        btn.style.filter = doneToday ? 'grayscale(1)' : 'none';
+        btn.style.cursor = doneToday ? 'not-allowed' : 'pointer';
+        $('dailyBtnTitle').textContent = doneToday ? 'Daily Completed' : 'Daily Puzzle';
+        $('dailyBtnSub').textContent = doneToday ? 'Come back tomorrow!' : 'Hard · No Hints';
+      }
+
+      // Web Audio API Sound Effects
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playTone(freq, dur, type, vol, slideTo) {
+        if (!profile.sfxEnabled) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+          gain.gain.setValueAtTime(vol || 0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        } catch (e) {}
+      }
+      function playSFX(kind) {
+        if (!profile.sfxEnabled) return;
+        if (kind === 'move') playTone(260, 0.06, 'triangle', 0.14, 150);
+        else if (kind === 'capture') { playTone(180, 0.09, 'sawtooth', 0.12, 90); playTone(520, 0.05, 'square', 0.06, 220); }
+        else if (kind === 'hiss') { playTone(980, 0.16, 'sawtooth', 0.09, 440); }
+        else if (kind === 'purrfect') { playTone(523, 0.12, 'triangle', 0.12); setTimeout(() => playTone(659, 0.12, 'triangle', 0.12), 70); setTimeout(() => playTone(784, 0.2, 'triangle', 0.14), 140); }
+        else if (kind === 'hurrible') { playTone(220, 0.18, 'sawtooth', 0.1, 110); }
+        else if (kind === 'win') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'triangle', 0.13), i * 90)); }
+        else if (kind === 'lose') { [330, 294, 262, 196].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'sawtooth', 0.08), i * 100)); }
+        else if (kind === 'click') playTone(480, 0.03, 'sine', 0.06);
+      }
+
+      function playCoachSFX(coachId) {
+        if (!profile.sfxEnabled) return;
+        if (coachId === 'maxwell') {
+          playTone(320, 0.12, 'sine', 0.08, 420);
+          setTimeout(() => playTone(420, 0.12, 'sine', 0.08, 320), 110);
+        } else if (coachId === 'bongo') {
+          playTone(190, 0.05, 'triangle', 0.15, 110);
+          setTimeout(() => playTone(240, 0.05, 'triangle', 0.15, 130), 65);
+        } else if (coachId === 'huh') {
+          playTone(310, 0.18, 'sine', 0.11, 690);
+        } else if (coachId === 'smudge') {
+          playTone(150, 0.14, 'sawtooth', 0.07, 120);
+        } else if (coachId === 'orange') {
+          playTone(540, 0.09, 'triangle', 0.1, 780);
+          setTimeout(() => playTone(400, 0.09, 'triangle', 0.1, 620), 80);
+        }
+      }
+
+      // Deterministic daily hash based on today's date string
+      function getDailyIndex(len, salt) {
+        const str = new Date().toDateString() + (salt || '');
+        let h = 0;
+        for (let i = 0; i < str.length; i++) h = ((h << 5) - h + str.charCodeAt(i)) | 0;
+        return Math.abs(h) % len;
+      }
+
+      // Core Board Constants
+      const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+      const BOXES = [{ r: 4, c: 3 }, { r: 3, c: 4 }]; // d4 and e5 Cardboard Boxes
+      const PIECE_VAL = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+      const PIECE_NAME = {
+        P: 'Tuxedo Cat',
+        N: 'Orange Cat',
+        B: 'Sphynx',
+        R: 'British Shorthair',
+        Q: 'Maine Coon',
+        K: 'Box King'
+      };
+
+      // DOM & Board Helpers
+      function $(id) { return document.getElementById(id); }
+      function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+      function isBox(r, c) { return BOXES.some(b => b.r === r && b.c === c); }
+      function effType(p) { return p ? (p.catnipPower || p.type) : null; }
+      function alg(r, c) { return FILES[c] + (8 - r); }
+      function makeEmpty() { return Array.from({ length: 8 }, () => Array(8).fill(null)); }
+      function place(b, r, c, color, type, catnipPower) {
+        if (inBounds(r, c)) b[r][c] = { color, type, moved: false, catnipPower: catnipPower || null };
+      }
+      function cloneBoard(b) {
+        return b.map(row => row.map(cell => (cell ? { ...cell } : null)));
+      }
+      function initBoard() {
+        const b = makeEmpty();
+        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+        for (let c = 0; c < 8; c++) {
+          place(b, 0, c, 'b', back[c]);
+          place(b, 1, c, 'b', 'P');
+          place(b, 6, c, 'w', 'P');
+          place(b, 7, c, 'w', back[c]);
+        }
+        return b;
+      }
+
+      // Mutable Match State
+      let board = initBoard();
+      let turn = 'w';
+      let selected = null;
+      let legalMoves = [];
+      let lastMove = null;
+      let epTarget = null;
+      let lives = { w: 2, b: 2 };
+      let shields = { w: null, b: null };
+      let orangeUsed = { w: false, b: false };
+      let doubleJump = null;
+      let pendingPromo = null;
+      let moveLog = [];
+      let undoStack = [];
+      let snapshots = [];
+      let fullMove = 1;
+      let gameOver = false;
+      let moveBonus = 0;
+      let lastRating = null;
+      let opponentMode = 'bot';
+      let botIdx = 2;
+      let gamemode = 'classic';
+      let matchHistory = loadJSON('po_matches', []);
+      let rvMatch = null;
+      let rvIdx = 0;
+      let rvTimer = null;
+      let secretClicks = 0;
+      let arrows = [];
+      let circles = [];
+      let rightStart = null;
+      let dragState = null;
+
+      // Chess Move Generation
+      function findKing(b, color) {
+        for (let r = 0; r < 8; r++)
+          for (let c = 0; c < 8; c++)
+            if (b[r][c] && b[r][c].color === color && b[r][c].type === 'K') return { r, c };
+        return null;
+      }
+
+      function rawMoves(b, r, c, ep, sh, ignoreShield) {
+        const p = b[r][c]; if (!p) return [];
+        const t = effType(p), enemy = p.color === 'w' ? 'b' : 'w', ms = [];
+        const canCap = (tr, tc) => {
+          const tp = b[tr][tc];
+          if (!tp || tp.color !== enemy) return false;
+          if (!ignoreShield && tp.type !== 'K' && sh[enemy] && sh[enemy].r === tr && sh[enemy].c === tc) return false;
+          return true;
+        };
+
+        if (t === 'P') {
+          const dir = p.color === 'w' ? -1 : 1, start = p.color === 'w' ? 6 : 1;
+          if (inBounds(r + dir, c) && !b[r + dir][c]) {
+            ms.push({ r: r + dir, c });
+            if (r === start && inBounds(r + dir * 2, c) && !b[r + dir * 2][c]) {
+              ms.push({ r: r + dir * 2, c, doublePawn: true });
+            }
+          }
+          for (const dc of [-1, 1]) {
+            const nr = r + dir, nc = c + dc;
+            if (!inBounds(nr, nc)) continue;
+            if (canCap(nr, nc)) ms.push({ r: nr, c: nc });
+            if (ep && ep.r === nr && ep.c === nc) ms.push({ r: nr, c: nc, enPassant: true });
+          }
+        } else if (t === 'N') {
+          for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!b[nr][nc] || canCap(nr, nc))) ms.push({ r: nr, c: nc });
+          }
+        } else if (t === 'K') {
+          for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+            if (!dr && !dc) continue;
+            const nr = r + dr, nc = c + dc;
+            if (inBounds(nr, nc) && (!b[nr][nc] || canCap(nr, nc))) ms.push({ r: nr, c: nc });
+          }
+          if (!p.moved && !ignoreShield) {
+            const row = p.color === 'w' ? 7 : 0;
+            if (r === row && c === 4) {
+              if (b[row][7] && b[row][7].type === 'R' && !b[row][7].moved && !b[row][5] && !b[row][6]) {
+                if (!attacked(b, row, 4, enemy, sh) && !attacked(b, row, 5, enemy, sh) && !attacked(b, row, 6, enemy, sh))
+                  ms.push({ r: row, c: 6, boxTuck: 'K' });
+              }
+              if (b[row][0] && b[row][0].type === 'R' && !b[row][0].moved && !b[row][1] && !b[row][2] && !b[row][3]) {
+                if (!attacked(b, row, 4, enemy, sh) && !attacked(b, row, 3, enemy, sh) && !attacked(b, row, 2, enemy, sh))
+                  ms.push({ r: row, c: 2, boxTuck: 'Q' });
+              }
+            }
+          }
+        } else {
+          const dirs = [];
+          if (t === 'B' || t === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+          if (t === 'R' || t === 'Q') dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+          for (const [dr, dc] of dirs) {
+            let nr = r + dr, nc = c + dc;
+            while (inBounds(nr, nc)) {
+              if (!b[nr][nc]) ms.push({ r: nr, c: nc });
+              else { if (canCap(nr, nc)) ms.push({ r: nr, c: nc }); break; }
+              nr += dr; nc += dc;
+            }
+          }
+        }
+        return ms;
+      }
+
+      function attacked(b, tr, tc, byColor, sh) {
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (p && p.color === byColor && rawMoves(b, r, c, null, sh, true).some(m => m.r === tr && m.c === tc)) return true;
+        }
+        return false;
+      }
+
+      function inCheck(b, color, sh) {
+        const k = findKing(b, color);
+        return k ? attacked(b, k.r, k.c, color === 'w' ? 'b' : 'w', sh) : false;
+      }
+
+      function applyMove(b, from, to) {
+        const nb = cloneBoard(b);
+        const p = nb[from.r][from.c];
+        let cap = nb[to.r][to.c];
+        if (to.enPassant) { cap = nb[from.r][to.c]; nb[from.r][to.c] = null; }
+        nb[to.r][to.c] = { ...p, moved: true };
+        nb[from.r][from.c] = null;
+        if (to.boxTuck) {
+          const row = from.r;
+          if (to.boxTuck === 'K') { nb[row][5] = { ...nb[row][7], moved: true }; nb[row][7] = null; }
+          else { nb[row][3] = { ...nb[row][0], moved: true }; nb[row][0] = null; }
+        }
+        return { board: nb, captured: cap, piece: p };
+      }
+
+      function getLegal(b, r, c) {
+        const p = b[r][c]; if (!p) return [];
+        return rawMoves(b, r, c, epTarget, shields, false).filter(m => !inCheck(applyMove(b, { r, c }, m).board, p.color, shields));
+      }
+
+      function getAllLegal(b, color) {
+        const all = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++)
+          if (b[r][c] && b[r][c].color === color)
+            getLegal(b, r, c).forEach(m => all.push({ from: { r, c }, to: m, piece: b[r][c] }));
+        return all;
+      }
+
+      function evalBoard(b) {
+        let s = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = b[r][c]; if (!p) continue;
+          const v = PIECE_VAL[effType(p)] + (isBox(r, c) ? 0.35 : 0);
+          s += p.color === 'w' ? v : -v;
+        }
+        return s;
+      }
+
+      // Game Flow
+      function startNewGame() {
+        board = initBoard();
+        turn = 'w'; selected = null; legalMoves = []; lastMove = null;
+        epTarget = null;
+        const startLives = gamemode === 'festive' ? 3 : (gamemode === 'sudden' ? 1 : 2);
+        lives = { w: startLives, b: startLives };
+        shields = { w: null, b: null };
+        orangeUsed = { w: false, b: false }; doubleJump = null; pendingPromo = null;
+        moveLog = []; undoStack = []; fullMove = 1; gameOver = false;
+        moveBonus = 0; lastRating = null; arrows = []; circles = [];
+        snapshots = [{ board: cloneBoard(board), move: 'Start', rating: null, eval: 0 }];
+        $('doubleJumpBanner').style.display = 'none';
+        $('catnipModal').classList.remove('open');
+        $('gameOverModal').classList.remove('open');
+        renderPlayBoard();
+        renderArrows();
+        renderMoveLog();
+        updateEval();
+        updateHeaders();
+      }
+      function hasInsufficientMaterial(b) {
+        const pieces = [];
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (p && p.type !== 'K') pieces.push(effType(p));
+        }
+        if (pieces.length === 0) return true; // King vs King -> Naptime!
+        if (pieces.length === 1 && (pieces[0] === 'N' || pieces[0] === 'B')) return true;
+        return false;
+      }
+
+      function tryNineLives(color) {
+        if (lives[color] <= 1) return false;
+        const k = findKing(board, color);
+        if (!k) return false;
+        const enemy = color === 'w' ? 'b' : 'w';
+        const safe = [];
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const nr = k.r + dr, nc = k.c + dc;
+          if (!inBounds(nr, nc) || board[nr][nc]) continue;
+          const nb = cloneBoard(board);
+          nb[nr][nc] = { ...nb[k.r][k.c], moved: true };
+          nb[k.r][k.c] = null;
+          if (!attacked(nb, nr, nc, enemy, shields)) safe.push({ r: nr, c: nc });
+        }
+        if (!safe.length) return false;
+        const esc = safe[Math.floor(Math.random() * safe.length)];
+        board[esc.r][esc.c] = { ...board[k.r][k.c], moved: true };
+        board[k.r][k.c] = null;
+        lives[color] = 1;
+        lastMove = { from: k, to: esc };
+        return true;
+      }
+
+      function executeMove(from, to, isBonus) {
+        if (turn === 'w' && !isBonus) {
+          undoStack.push(JSON.stringify({ board, lastMove, epTarget, lives, orangeUsed, shields, moveLog, snapshots, fullMove, moveBonus }));
+        }
+        const moving = board[from.r][from.c];
+        const res = applyMove(board, from, to);
+        board = res.board;
+        lastMove = { from, to };
+        shields[moving.color] = isBox(to.r, to.c) ? { r: to.r, c: to.c } : null;
+        epTarget = to.doublePawn ? { r: (from.r + to.r) / 2, c: from.c } : null;
+
+        const mp = board[to.r][to.c];
+        if (mp.type === 'P' && !mp.catnipPower && (to.r === 0 || to.r === 7)) {
+          if (mp.color === 'w') {
+            pendingPromo = { r: to.r, c: to.c };
+            $('catnipModal').classList.add('open');
+            renderPlayBoard();
+            return;
+          } else mp.catnipPower = 'Q';
+        }
+
+        if (!isBonus && effType(mp) === 'N' && res.captured && res.captured.type === 'P' && !orangeUsed[mp.color]) {
+          orangeUsed[mp.color] = true;
+          if (mp.color === 'w') {
+            const bm = getLegal(board, to.r, to.c);
+            if (bm.length) {
+              doubleJump = { r: to.r, c: to.c };
+              selected = { r: to.r, c: to.c };
+              legalMoves = bm;
+              $('doubleJumpBanner').style.display = 'flex';
+              renderPlayBoard();
+              return;
+            }
+          }
+        }
+        finalizeMove({ piece: mp, from, to, captured: res.captured });
+      }
+
+      function rateMove(info, gaveCheck, wasMate) {
+        if (wasMate) return 'Purrfect';
+        if (info.to.enPassant) return 'Nice';
+        if (info.to.boxTuck) return 'Booked';
+        if (gaveCheck) return 'Hissed';
+        const enemy = info.piece.color === 'w' ? 'b' : 'w';
+        const atk = attacked(board, info.to.r, info.to.c, enemy, shields);
+        const def = attacked(board, info.to.r, info.to.c, info.piece.color, shields);
+        if (atk && !def && PIECE_VAL[effType(info.piece)] >= 3) return 'Hurrible';
+        if (info.captured && PIECE_VAL[effType(info.captured)] > PIECE_VAL[effType(info.piece)]) return 'Purrfect';
+        if (fullMove <= 4) return 'Booked';
+        if (info.captured || isBox(info.to.r, info.to.c)) return 'Nice';
+        return Math.random() < 0.25 ? 'Meh' : 'Nice';
+      }
+
+      function finalizeMove(info) {
+        const mover = info.piece.color, opp = mover === 'w' ? 'b' : 'w';
+        const oppCheck = inCheck(board, opp, shields);
+        const oppMoves = getAllLegal(board, opp);
+        let wasMate = false, isStale = false;
+        if (!oppMoves.length) {
+          if (oppCheck) { if (!tryNineLives(opp)) wasMate = true; }
+          else isStale = true;
+        }
+        if (!wasMate && !isStale && hasInsufficientMaterial(board)) {
+          isStale = true;
+        }
+
+        const rk = rateMove(info, oppCheck, wasMate);
+        lastRating = { r: info.to.r, c: info.to.c, key: rk };
+        if (mover === 'w') moveBonus += RATINGS[rk].bonus;
+
+        if (wasMate) playSFX(mover === 'w' ? 'win' : 'lose');
+        else if (oppCheck) playSFX('hiss');
+        else if (rk === 'Purrfect' || rk === 'LockedIn') playSFX('purrfect');
+        else if (rk === 'Hurrible') playSFX('hurrible');
+        else if (info.captured) playSFX('capture');
+        else playSFX('move');
+
+        const c = COACHES[profile.coach];
+        $('playCoachText').textContent = `${RATINGS[rk].sym} ${RATINGS[rk].label} — "${c.q[rk] || c.q.Nice}"`;
+        setTimeout(() => playCoachSFX(profile.coach), 140);
+
+        const moveTxt = `${PIECE_NAME[info.piece.type]} ${alg(info.from.r, info.from.c)}→${alg(info.to.r, info.to.c)}${info.to.boxTuck ? ' (Box Tuck!)' : ''}${info.to.enPassant ? ' (PP)' : ''}`;
+        moveLog.push({ num: fullMove, color: mover, text: moveTxt, rating: rk });
+        snapshots.push({ board: cloneBoard(board), move: moveTxt, rating: rk, eval: evalBoard(board) });
+        if (mover === 'b') fullMove++;
+
+        selected = null; legalMoves = []; doubleJump = null; arrows = []; circles = [];
+        $('doubleJumpBanner').style.display = 'none';
+        renderPlayBoard(); renderArrows(); renderMoveLog(); updateEval(); updateHeaders();
+
+        if (wasMate) { finishGame(mover === 'w' ? 'win' : 'loss', 'Boxed In!'); return; }
+        if (isStale) { finishGame('draw', 'Naptime! (Draw)'); return; }
+
+        turn = opp;
+        updateHeaders();
+        if (turn === 'b' && !gameOver && opponentMode !== 'local' && opponentMode !== 'multi') setTimeout(makeBotMove, 380);
+      }
+
+      function makeBotMove() {
+        if (gameOver || turn !== 'b') return;
+        const ms = getAllLegal(board, 'b');
+        if (!ms.length) return;
+        const rand = opponentMode === 'coach' ? 0.2 : BOTS[botIdx].rand;
+        let pick = ms[Math.floor(Math.random() * ms.length)];
+        if (Math.random() >= rand) {
+          let best = 9999;
+          for (const m of ms) {
+            const sc = evalBoard(applyMove(board, m.from, m.to).board);
+            if (sc < best) { best = sc; pick = m; }
+          }
+        }
+        executeMove(pick.from, pick.to, false);
+      }
+
+      function finishGame(res, title) {
+        gameOver = true;
+        $('goTitle').textContent = title;
+        const rewards = [];
+        if (res === 'win') {
+          const gain = Math.min(50, Math.max(25, 25 + moveBonus));
+          const oldRank = RANKS.find(x => profile.meowlo >= x.min && profile.meowlo <= x.max) || RANKS[0];
+          profile.meowlo += gain;
+          const newRank = RANKS.find(x => profile.meowlo >= x.min && profile.meowlo <= x.max) || RANKS[0];
+          rewards.push(`🎁 +${gain} MeowLO`);
+          if (!profile.goldenUnlocked) {
+            profile.goldenUnlocked = true;
+            saveVal('po_golden', '1');
+            rewards.push('🏆 Unlocked Golden Litterbox Board!');
+          }
+          if (newRank.title !== oldRank.title) {
+            rewards.push(`${newRank.pbi} Rank Up: ${newRank.title}!`);
+          }
+          $('goEmoji').textContent = '👑🐱';
+          $('goDesc').textContent = opponentMode === 'local' ? 'White trapped the Black Box King!' : 'You trapped the enemy Box King!';
+          $('goElo').textContent = `+${gain} MeowLO Earned!`;
+        } else if (res === 'loss') {
+          if (opponentMode !== 'local') {
+            profile.meowlo = Math.max(0, profile.meowlo - 10);
+            $('goElo').textContent = '-10 MeowLO';
+          } else {
+            $('goElo').textContent = 'Black Wins!';
+          }
+          $('goEmoji').textContent = '🙀';
+          $('goDesc').textContent = opponentMode === 'local' ? 'Black trapped the White Box King!' : 'Better luck next match!';
+        } else {
+          profile.meowlo += 5;
+          rewards.push('😴 Naptime Draw Bonus: +5 MeowLO');
+          $('goEmoji').textContent = '😴🐱';
+          $('goDesc').textContent = 'Naptime draw — both cats curled up.';
+          $('goElo').textContent = '+5 MeowLO';
+        }
+        $('goRewards').textContent = rewards.join(' · ');
+        saveVal('po_elo', String(profile.meowlo));
+        matchHistory.unshift({
+          opp: opponentMode === 'local' ? 'Player 2 (Local)' : (opponentMode === 'coach' ? COACHES[profile.coach].name : BOTS[botIdx].name),
+          elo: opponentMode === 'local' ? '2P' : (opponentMode === 'coach' ? 1000 : BOTS[botIdx].elo),
+          result: res === 'win' ? 'Win' : (res === 'loss' ? 'Loss' : 'Draw'),
+          moves: moveLog.length,
+          date: new Date().toLocaleDateString(),
+          snapshots: snapshots
+        });
+        if (matchHistory.length > 20) matchHistory.length = 20;
+        saveVal('po_matches', matchHistory);
+        updateProfileUI();
+        $('gameOverModal').classList.add('open');
+      }
+
+      // Rendering Play Board
+      function renderPlayBoard() {
+        const el = $('playBoard');
+        el.innerHTML = '';
+        const wCheck = inCheck(board, 'w', shields);
+        const bCheck = inCheck(board, 'b', shields);
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const sq = document.createElement('div');
+            sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+            sq.dataset.r = r; sq.dataset.c = c;
+            if (isBox(r, c)) sq.classList.add('box-tile');
+            if ((shields.w && shields.w.r === r && shields.w.c === c) || (shields.b && shields.b.r === r && shields.b.c === c)) sq.classList.add('shield-on');
+            if (lastMove && ((lastMove.from.r === r && lastMove.from.c === c) || (lastMove.to.r === r && lastMove.to.c === c))) sq.classList.add('last-move');
+            if (selected && selected.r === r && selected.c === c) sq.classList.add('selected');
+
+            const p = board[r][c];
+            if (p && p.type === 'K' && ((p.color === 'w' && wCheck) || (p.color === 'b' && bCheck))) sq.classList.add('in-check');
+
+            if (c === 0) { const s = document.createElement('span'); s.className = 'sq-coord-r'; s.textContent = 8 - r; sq.appendChild(s); }
+            if (r === 7) { const s = document.createElement('span'); s.className = 'sq-coord-c'; s.textContent = FILES[c]; sq.appendChild(s); }
+            if (isBox(r, c) && !p) { const bx = document.createElement('span'); bx.textContent = '📦'; bx.style.opacity = '0.45'; bx.style.fontSize = '1.1rem'; sq.appendChild(bx); }
+
+            if (p) {
+              const pw = document.createElement('div');
+              pw.className = 'piece-wrap';
+              pw.innerHTML = catSVG(p.type, p.color);
+              if (p.catnipPower) {
+                const b = document.createElement('span'); b.className = 'catnip-badge'; b.textContent = '🌿'; pw.appendChild(b);
+              }
+              sq.appendChild(pw);
+            }
+
+            if (lastRating && lastRating.r === r && lastRating.c === c) {
+              const rm = RATINGS[lastRating.key];
+              const rf = document.createElement('span');
+              rf.className = 'rating-float';
+              rf.style.background = rm.bg;
+              rf.textContent = rm.sym.slice(0, 2);
+              sq.appendChild(rf);
+            }
+
+            const lm = legalMoves.find(m => m.r === r && m.c === c);
+            if (lm) {
+              const m = document.createElement('div');
+              m.className = (p || lm.enPassant) ? 'move-ring' : 'move-dot';
+              sq.appendChild(m);
+            }
+
+            sq.addEventListener('pointerdown', e => onPlayPointerDown(e, r, c));
+            sq.addEventListener('pointerup', e => onPlayPointerUp(e, r, c));
+            sq.addEventListener('contextmenu', e => e.preventDefault());
+            el.appendChild(sq);
+          }
+        }
+      }
+
+      function onPlayPointerDown(e, r, c) {
+        if (e.button === 2) { rightStart = { r, c }; return; }
+        if (gameOver || pendingPromo) return;
+        if (opponentMode !== 'local' && turn !== 'w') return;
+        arrows = []; circles = []; renderArrows();
+        const p = board[r][c];
+        if (p && p.color === turn) {
+          if (doubleJump && (doubleJump.r !== r || doubleJump.c !== c)) return;
+          selected = { r, c };
+          legalMoves = getLegal(board, r, c);
+          const ghost = document.createElement('div');
+          ghost.className = 'drag-ghost';
+          ghost.innerHTML = catSVG(p.type, p.color);
+          ghost.style.left = e.clientX + 'px';
+          ghost.style.top = e.clientY + 'px';
+          document.body.appendChild(ghost);
+          dragState = { from: { r, c }, ghost };
+          renderPlayBoard();
+        } else if (selected) {
+          const mv = legalMoves.find(m => m.r === r && m.c === c);
+          if (mv) executeMove(selected, mv, !!doubleJump);
+          else { selected = null; legalMoves = []; renderPlayBoard(); }
+        }
+      }
+
+      function onPlayPointerUp(e, r, c) {
+        if (e.button === 2 && rightStart) {
+          if (rightStart.r === r && rightStart.c === c) {
+            const idx = circles.findIndex(x => x.r === r && x.c === c);
+            if (idx >= 0) circles.splice(idx, 1); else circles.push({ r, c });
+          } else {
+            arrows.push({ from: rightStart, to: { r, c } });
+          }
+          rightStart = null;
+          renderArrows();
+        }
+      }
+
+      window.addEventListener('pointermove', e => {
+        if (!dragState) return;
+        dragState.ghost.style.left = e.clientX + 'px';
+        dragState.ghost.style.top = e.clientY + 'px';
+      });
+      window.addEventListener('pointerup', e => {
+        if (!dragState) return;
+        dragState.ghost.remove();
+        const from = dragState.from;
+        dragState = null;
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const sq = target && target.closest('.sq');
+        if (sq && $('playBoard').contains(sq)) {
+          const tr = parseInt(sq.dataset.r, 10), tc = parseInt(sq.dataset.c, 10);
+          if (tr !== from.r || tc !== from.c) {
+            const mv = legalMoves.find(m => m.r === tr && m.c === tc);
+            if (mv) executeMove(from, mv, !!doubleJump);
+          }
+        }
+      });
+
+      function renderArrows() {
+        const svg = $('arrowOverlay');
+        let h = `<defs><marker id="ah" markerWidth="4" markerHeight="4" refX="2.5" refY="2" orient="auto"><polygon points="0 0, 4 2, 0 4" fill="rgba(229,143,42,0.9)"/></marker></defs>`;
+        circles.forEach(ci => {
+          h += `<circle cx="${ci.c * 100 + 50}" cy="${ci.r * 100 + 50}" r="42" fill="none" stroke="rgba(229,143,42,0.9)" stroke-width="6"/>`;
+        });
+        arrows.forEach(a => {
+          h += `<line x1="${a.from.c * 100 + 50}" y1="${a.from.r * 100 + 50}" x2="${a.to.c * 100 + 50}" y2="${a.to.r * 100 + 50}" stroke="rgba(229,143,42,0.9)" stroke-width="11" stroke-linecap="round" marker-end="url(#ah)"/>`;
+        });
+        svg.innerHTML = h;
+      }
+
+      function renderMoveLog() {
+        const list = $('moveList');
+        if (!moveLog.length) {
+          list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:18px 0;font-style:italic;">Make a move to start The Unboxening!</div>';
+          return;
+        }
+        list.innerHTML = moveLog.slice().reverse().map(m => {
+          const rm = RATINGS[m.rating];
+          return `<div class="move-row">
+            <span><strong>${m.num}.</strong> ${m.color === 'w' ? 'You' : 'Opp'} · ${m.text}</span>
+            <span class="badge" style="background:${rm.bg}">${rm.sym} ${rm.label}</span>
+          </div>`;
+        }).join('');
+        $('payoutPreview').textContent = `Win: +${Math.min(50, Math.max(25, 25 + moveBonus))} MeowLO`;
+      }
+
+      function updateEval() {
+        const s = evalBoard(board);
+        $('evalWhite').style.height = Math.max(6, Math.min(94, 50 + s * 4.5)) + '%';
+        const txt = (s >= 0 ? '+' : '') + s.toFixed(1);
+        $('evalBot').textContent = s >= 0 ? txt : '';
+        $('evalTop').textContent = s < 0 ? txt : '';
+      }
+
+      function updateHeaders() {
+        const phase = fullMove <= 10 ? 'The Unboxening' : (fullMove <= 26 ? 'The Zoomies' : 'Nine Lives Showdown');
+        $('phaseLabel').textContent = phase;
+        $('orangePill').textContent = orangeUsed.w ? '🍊 2x Used' : '🍊 2x Ready';
+        $('playerLives').textContent = lives.w === 2 ? '❤️❤️' : '❤️';
+        $('botLives').textContent = lives.b === 2 ? '❤️❤️' : '❤️';
+        $('playTurnDot').style.background = turn === 'w' ? '#fff' : '#262421';
+        $('playTurnTitle').textContent = turn === 'w' ? 'White to Move' : 'Black to Move';
+      }
+
+      function updateProfileUI() {
+        const rk = RANKS.find(x => profile.meowlo >= x.min && profile.meowlo <= x.max) || RANKS[0];
+        const pfp = profile.pfp === 'auto' ? rk.pbi : profile.pfp;
+        $('sideUsername').textContent = profile.username;
+        $('sideElo').textContent = profile.meowlo;
+        $('sideTitle').textContent = rk.title;
+        $('sidePbi').textContent = pfp;
+        $('playerPbi').textContent = pfp;
+        $('playerName').textContent = profile.username;
+        $('playCoachAvatar').innerHTML = coachSVG(profile.coach);
+        $('playCoachName').textContent = COACHES[profile.coach].name;
+        if (opponentMode === 'local') {
+          $('oppName').textContent = 'Player 2';
+          $('oppElo').textContent = '2P';
+          $('oppSub').textContent = 'Local Pass & Play · Dark Team';
+          $('oppAvatar').textContent = '👥';
+        } else if (opponentMode === 'multi') {
+          $('oppName').textContent = 'Online Friend';
+          $('oppElo').textContent = '🌐';
+          $('oppSub').textContent = 'Share move codes to play';
+          $('oppAvatar').textContent = '🌐';
+        } else if (opponentMode === 'coach') {
+          const c = COACHES[profile.coach];
+          $('oppName').textContent = c.name;
+          $('oppElo').textContent = '1000';
+          $('oppSub').textContent = 'Your Meme Coach';
+          $('oppAvatar').innerHTML = coachSVG(profile.coach);
+        } else {
+          const b = BOTS[botIdx];
+          $('oppName').textContent = b.name;
+          $('oppElo').textContent = b.elo;
+          $('oppSub').textContent = `Dark Team · ${b.sub}`;
+          $('oppAvatar').textContent = b.name.includes('Santa') ? '🎅' : (b.name.includes('Frosty') ? '☃️' : (b.name.includes('Rudolph') ? '🦌' : '🤖'));
+        }
+      }
+
+      function renderMiniBoard(elId, bState, sel, onClick) {
+        const el = $(elId);
+        if (!el) return;
+        el.innerHTML = '';
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+          const sq = document.createElement('div');
+          sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+          if (isBox(r, c)) sq.classList.add('box-tile');
+          if (sel && sel.r === r && sel.c === c) sq.classList.add('selected');
+          const p = bState[r][c];
+          if (p) {
+            const pw = document.createElement('div');
+            pw.className = 'piece-wrap';
+            pw.innerHTML = catSVG(p.type, p.color);
+            if (p.catnipPower) {
+              const b = document.createElement('span');
+              b.className = 'catnip-badge';
+              b.textContent = '🌿';
+              pw.appendChild(b);
+            }
+            sq.appendChild(pw);
+          }
+          if (onClick) sq.addEventListener('click', () => onClick(r, c));
+          el.appendChild(sq);
+        }
+      }
+
+      const PUZZLES = [
+        { title: 'Center Box Shield', prompt: 'Move your Tuxedo Cat into the d4 Cardboard Box!', hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 }, setup: () => { const b = initBoard(); return b; } },
+        { title: 'Boxed In Mate', prompt: 'Slide your Maine Coon to e7 for checkmate!', hint: 'e4 → e7', from: { r:4, c:4 }, to: { r:1, c:4 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,4,4,'w','Q'); place(b,2,3,'w','N'); place(b,7,4,'w','K'); return b; } }
+      ];
+
+      // Generate 90 extra procedural tactical puzzles so total = 108 Normal Puzzles + Daily Puzzle
+      const EXTRA_TEMPLATES = [
+        { title: 'Orange Fork Drill', hint: 'Jump your Orange Cat to attack the Box King!', from: { r:4, c:3 }, to: { r:2, c:4 }, p: 'N', tr: 0, tc: 3 },
+        { title: 'Box Shield Grab', hint: 'Move your Sphynx into the Cardboard Box!', from: { r:5, c:2 }, to: { r:4, c:3 }, p: 'B', tr: 0, tc: 7 },
+        { title: 'Rook Back-Rank Drill', hint: 'Slide your British Shorthair up to rank 8!', from: { r:7, c:0 }, to: { r:0, c:0 }, p: 'R', tr: 0, tc: 5 },
+        { title: 'Maine Coon Sweep', hint: 'Sweep across the center for a Hissed! check!', from: { r:5, c:4 }, to: { r:1, c:4 }, p: 'Q', tr: 0, tc: 4 },
+        { title: 'Tuxedo Sprint', hint: 'Push your Tuxedo Cat forward to promote!', from: { r:1, c:2 }, to: { r:0, c:2 }, p: 'P', tr: 0, tc: 7 }
+      ];
+      for (let i = 0; i < 90; i++) {
+        const tpl = EXTRA_TEMPLATES[i % EXTRA_TEMPLATES.length];
+        PUZZLES.push({
+          title: `${tpl.title} #${i + 1}`,
+          prompt: `Normal Puzzle #${PUZZLES.length + 1}: ${tpl.hint}`,
+          hint: `${alg(tpl.from.r, tpl.from.c)} → ${alg(tpl.to.r, tpl.to.c)}`,
+          from: { ...tpl.from },
+          to: { ...tpl.to },
+          setup: () => {
+            const b = makeEmpty();
+            place(b, tpl.tr, tpl.tc, 'b', 'K');
+            place(b, tpl.from.r, tpl.from.c, 'w', tpl.p);
+            place(b, 7, 4, 'w', 'K');
+            return b;
+          }
+        });
+      }
+
+      let pzIdx = 0, isDailyMode = false, pzBoard = [], pzSel = null, pzSolved = false;
+      let pzRating = parseInt(localStorage.getItem('po_pz_rating') || '0', 10) || 0;
+      let pzStreak = parseInt(localStorage.getItem('po_pz_streak') || '0', 10) || 0;
+      let pzSec = 0, pzTimer = null;
+
+      function currentPuzzle() {
+        return isDailyMode ? DAILY_PUZZLES[pzIdx % DAILY_PUZZLES.length] : PUZZLES[pzIdx % PUZZLES.length];
+      }
+
+      function loadPuzzle(i, dailyFlag) {
+        if (typeof dailyFlag === 'boolean') isDailyMode = dailyFlag;
+        const list = isDailyMode ? DAILY_PUZZLES : PUZZLES;
+        pzIdx = (i + list.length) % list.length;
+        const pz = currentPuzzle();
+        pzBoard = pz.setup(); pzSel = null; pzSolved = false; pzSec = 0;
+        $('pzBadge').textContent = (isDailyMode ? '🔥 HARD ' : '') + pz.title;
+        $('pzStatusTitle').textContent = 'White to Move';
+        $('pzCoachText').textContent = pz.prompt;
+        $('pzCoachAvatar').innerHTML = coachSVG(profile.coach);
+        $('pzRating').textContent = pzRating;
+        $('pzStreak').textContent = pzStreak;
+        $('pzProgressText').textContent = `${profile.puzzlesSolved.length}/${PUZZLES.length}`;
+        $('pzProgressBar').style.width = `${Math.max(10, (profile.puzzlesSolved.length / PUZZLES.length) * 100)}%`;
+        $('pzHintBtn').style.display = isDailyMode ? 'none' : 'inline-flex';
+        clearInterval(pzTimer);
+        pzTimer = setInterval(() => {
+          pzSec++;
+          $('pzTimer').textContent = String(Math.floor(pzSec / 60)).padStart(2, '0') + ':' + String(pzSec % 60).padStart(2, '0');
+        }, 1000);
+        renderMiniBoard('puzzleBoard', pzBoard, pzSel, onPzClick);
+      }
+
+      function onPzClick(r, c) {
+        if (pzSolved) return;
+        const pz = currentPuzzle();
+        if (!pzSel) {
+          if (pzBoard[r][c] && pzBoard[r][c].color === 'w') { pzSel = { r, c }; renderMiniBoard('puzzleBoard', pzBoard, pzSel, onPzClick); }
+          return;
+        }
+        if (pzSel.r === pz.from.r && pzSel.c === pz.from.c && r === pz.to.r && c === pz.to.c) {
+          pzBoard[r][c] = pzBoard[pzSel.r][pzSel.c];
+          pzBoard[pzSel.r][pzSel.c] = null;
+          pzSolved = true;
+          pzRating += isDailyMode ? 35 : 15;
+          pzStreak += 1;
+          if (!isDailyMode && !profile.puzzlesSolved.includes(pzIdx)) { profile.puzzlesSolved.push(pzIdx); saveVal('po_pz_solved', profile.puzzlesSolved); }
+          saveVal('po_pz_rating', String(pzRating));
+          saveVal('po_pz_streak', String(pzStreak));
+          playSFX('purrfect');
+          $('pzRating').textContent = pzRating;
+          $('pzStreak').textContent = pzStreak;
+          $('pzProgressText').textContent = `${profile.puzzlesSolved.length}/${PUZZLES.length}`;
+          $('pzProgressBar').style.width = `${Math.max(10, (profile.puzzlesSolved.length / PUZZLES.length) * 100)}%`;
+          if (isDailyMode) {
+            profile.dailyDoneDate = new Date().toDateString();
+            saveVal('po_daily_done', profile.dailyDoneDate);
+            $('pzCoachText').textContent = 'Purrfect! 🐾✨ Daily Puzzle complete! Locked until tomorrow.';
+            setTimeout(() => {
+              $('puzzleActive').style.display = 'none';
+              $('puzzleHub').style.display = 'block';
+              updateDailyBtnState();
+            }, 1100);
+          } else {
+            $('pzCoachText').textContent = `Purrfect! 🐾✨ Solved ${pz.title}!`;
+          }
+        } else {
+          pzStreak = 0;
+          saveVal('po_pz_streak', '0');
+          $('pzStreak').textContent = '0';
+          playSFX('hurrible');
+          $('pzCoachText').textContent = isDailyMode ? 'Wrong move! Zero hints on the Daily Puzzle—keep thinking!' : `Oops! Try Hint: ${pz.hint}`;
+        }
+        pzSel = null;
+        renderMiniBoard('puzzleBoard', pzBoard, null, onPzClick);
+      }
+
+      const LESSONS = [
+        // Unit 1: Fundamentals (6 lessons, each with 4 distinct puzzles)
+        {
+          id: 0, unit: 1, title: 'The Unboxening', icon: '📦', shape: 'circle',
+          steps: [
+            { prompt: 'Step 1/4: Claim the d4 Cardboard Box!', hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 }, setup: () => initBoard() },
+            { prompt: 'Step 2/4: Black replied e5! Challenge it with e4.', hint: 'e2 → e4', from: { r:6, c:4 }, to: { r:4, c:4 }, setup: () => { const b = initBoard(); b[3][4] = b[1][4]; b[1][4] = null; return b; } },
+            { prompt: 'Step 3/4: Capture the undefended Black pawn on e5!', hint: 'd4 × e5', from: { r:4, c:3 }, to: { r:3, c:4 }, setup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; } },
+            { prompt: 'Step 4/4: Defend your center by bringing Orange Cat to f3!', hint: 'g1 → f3', from: { r:7, c:6 }, to: { r:5, c:5 }, setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; } }
+          ]
+        },
+        {
+          id: 1, unit: 1, title: 'Pounce Passant', icon: '🐾', shape: 'diamond',
+          steps: [
+            { prompt: 'Step 1/4: Black just zoomed f7→f5 next to you! Capture en passant to f6!', hint: 'e5 × f6 (Pounce Passant!)', from: { r:3, c:4 }, to: { r:2, c:5 }, epCap: { r:3, c:5 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,3,4,'w','P'); place(b,3,5,'b','P'); return b; } },
+            { prompt: 'Step 2/4: Black just jumped c7→c5! Pounce Passant from d5 to c6!', hint: 'd5 × c6 (PP)', from: { r:3, c:3 }, to: { r:2, c:2 }, epCap: { r:3, c:2 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,3,3,'w','P'); place(b,3,2,'b','P'); return b; } },
+            { prompt: 'Step 3/4: Black zoomed b7→b5! Capture en passant from a5 to b6!', hint: 'a5 × b6 (PP)', from: { r:3, c:0 }, to: { r:2, c:1 }, epCap: { r:3, c:1 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,3,0,'w','P'); place(b,3,1,'b','P'); return b; } },
+            { prompt: 'Step 4/4: Black jumped g7→g5! Capture en passant from h5 to g6!', hint: 'h5 × g6 (PP)', from: { r:3, c:7 }, to: { r:2, c:6 }, epCap: { r:3, c:6 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,3,7,'w','P'); place(b,3,6,'b','P'); return b; } }
+          ]
+        },
+        {
+          id: 2, unit: 1, title: 'Too Cozy Shield', icon: '🛡️', shape: 'circle',
+          steps: [
+            { prompt: 'Step 1/4: Park your Tuxedo Cat inside the e5 Cardboard Box for a shield!', hint: 'e4 → e5', from: { r:4, c:4 }, to: { r:3, c:4 }, setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; return b; } },
+            { prompt: 'Step 2/4: Capture the enemy pawn occupying the d4 Cardboard Box!', hint: 'e3 × d4', from: { r:5, c:4 }, to: { r:4, c:3 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,5,4,'w','P'); place(b,4,3,'b','P'); return b; } },
+            { prompt: 'Step 3/4: Jump your Orange Cat into the e5 Box!', hint: 'f3 → e5', from: { r:5, c:5 }, to: { r:3, c:4 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,5,5,'w','N'); return b; } },
+            { prompt: 'Step 4/4: Slide your Sphynx onto d4 to shield it!', hint: 'b2 → d4', from: { r:6, c:1 }, to: { r:4, c:3 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,6,1,'w','B'); return b; } }
+          ]
+        },
+        {
+          id: 3, unit: 1, title: 'Orange Cat Jump', icon: '🍊', shape: 'diamond',
+          steps: [
+            { prompt: 'Step 1/4: Develop your Orange Cat to f3!', hint: 'g1 → f3', from: { r:7, c:6 }, to: { r:5, c:5 }, setup: () => initBoard() },
+            { prompt: 'Step 2/4: Capture the hanging Black pawn on e5!', hint: 'f3 × e5', from: { r:5, c:5 }, to: { r:3, c:4 }, setup: () => { const b = initBoard(); b[5][5] = b[7][6]; b[7][6] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; } },
+            { prompt: 'Step 3/4: Fork the enemy Box King & Rook from d7!', hint: 'e5 → d7', from: { r:3, c:4 }, to: { r:1, c:3 }, setup: () => { const b = makeEmpty(); place(b,0,5,'b','K'); place(b,0,1,'b','R'); place(b,3,4,'w','N'); place(b,7,4,'w','K'); return b; } },
+            { prompt: 'Step 4/4: Capture the Black Rook!', hint: 'd7 × b8', from: { r:1, c:3 }, to: { r:0, c:1 }, setup: () => { const b = makeEmpty(); place(b,0,5,'b','K'); place(b,0,1,'b','R'); place(b,1,3,'w','N'); place(b,7,4,'w','K'); return b; } }
+          ]
+        },
+        {
+          id: 4, unit: 1, title: 'Sphynx Diagonal', icon: '👁️', shape: 'circle',
+          steps: [
+            { prompt: 'Step 1/4: Aim your Sphynx at c4!', hint: 'f1 → c4', from: { r:7, c:5 }, to: { r:4, c:2 }, setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; return b; } },
+            { prompt: 'Step 2/4: Capture the undefended f7 pawn with check!', hint: 'c4 × f7', from: { r:4, c:2 }, to: { r:1, c:5 }, setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[4][2] = b[7][5]; b[7][5] = null; return b; } },
+            { prompt: 'Step 3/4: Pin the Black Orange Cat on f6!', hint: 'c1 → g5', from: { r:7, c:2 }, to: { r:3, c:6 }, setup: () => { const b = initBoard(); b[5][5] = b[7][6]; b[7][6] = null; b[2][5] = b[0][6]; b[0][6] = null; b[4][3] = b[6][3]; b[6][3] = null; return b; } },
+            { prompt: 'Step 4/4: Capture the pinned Black Knight!', hint: 'g5 × f6', from: { r:3, c:6 }, to: { r:2, c:5 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,1,4,'b','Q'); place(b,2,5,'b','N'); place(b,3,6,'w','B'); place(b,7,4,'w','K'); return b; } }
+          ]
+        },
+        {
+          id: 5, unit: 1, title: 'Box Tuck Castle', icon: '🏰', shape: 'diamond',
+          steps: [
+            { prompt: 'Step 1/4: Tuck your Box King kingside to g1!', hint: 'e1 → g1', from: { r:7, c:4 }, to: { r:7, c:6 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,7,'w','R'); place(b,0,4,'b','K'); return b; } },
+            { prompt: 'Step 2/4: Tuck your Box King queenside to c1!', hint: 'e1 → c1', from: { r:7, c:4 }, to: { r:7, c:2 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,0,'w','R'); place(b,0,4,'b','K'); return b; } },
+            { prompt: 'Step 3/4: Clear your Sphynx so you can castle next!', hint: 'f1 → c4', from: { r:7, c:5 }, to: { r:4, c:2 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,7,'w','R'); place(b,7,5,'w','B'); place(b,0,4,'b','K'); return b; } },
+            { prompt: 'Step 4/4: Now complete the Box Tuck!', hint: 'e1 → g1', from: { r:7, c:4 }, to: { r:7, c:6 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,7,'w','R'); place(b,4,2,'w','B'); place(b,0,4,'b','K'); return b; } }
+          ]
+        }
+      ];
+
+      // Unit 2: 18 Real Openings & Gambits (opponent already played their opening move!)
+      const UNIT2_OPENINGS = [
+        {
+          title: 'Cardboard Gambit', icon: '📦',
+          prompt: 'Opponent played 1...e5! Offer the Cardboard Gambit with 2.d4!',
+          hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 },
+          setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; },
+          followPrompt: 'They took d4! Capture back on c4 or develop Sphynx to c4!',
+          followHint: 'f1 → c4', fFrom: { r:7, c:5 }, fTo: { r:4, c:2 },
+          followSetup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[6][3] = null; b[4][3] = b[1][4]; b[1][4] = null; return b; }
+        },
+        {
+          title: 'Zoomies Sicilian', icon: '💨',
+          prompt: 'Opponent played the Sicilian 1...c5! Strike with 2.Nf3!',
+          hint: 'g1 → f3', from: { r:7, c:6 }, to: { r:5, c:5 },
+          setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[3][2] = b[1][2]; b[1][2] = null; return b; },
+          followPrompt: 'They played d6! Now break the center with d4!',
+          followHint: 'd2 → d4', fFrom: { r:6, c:3 }, fTo: { r:4, c:3 },
+          followSetup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[5][5] = b[7][6]; b[7][6] = null; b[3][2] = b[1][2]; b[1][2] = null; b[2][3] = b[1][3]; b[1][3] = null; return b; }
+        },
+        {
+          title: 'Loafing French', icon: '🍞',
+          prompt: 'Opponent loafed with 1...e6! Grab space with 2.d4!',
+          hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 },
+          setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[2][4] = b[1][4]; b[1][4] = null; return b; },
+          followPrompt: 'They challenged with d5! Push e5 to cramp their cats!',
+          followHint: 'e4 → e5', fFrom: { r:4, c:4 }, fTo: { r:3, c:4 },
+          followSetup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[4][3] = b[6][3]; b[6][3] = null; b[2][4] = b[1][4]; b[1][4] = null; b[3][3] = b[1][3]; b[1][3] = null; return b; }
+        },
+        {
+          title: 'Catnip Caro-Kann', icon: '🌿',
+          prompt: 'Opponent played 1...c6! Take the center with 2.d4!',
+          hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 },
+          setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[2][2] = b[1][2]; b[1][2] = null; return b; },
+          followPrompt: 'They hit e4 with d5! Capture d5 with your pawn!',
+          followHint: 'e4 × d5', fFrom: { r:4, c:4 }, fTo: { r:3, c:3 },
+          followSetup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[4][3] = b[6][3]; b[6][3] = null; b[2][2] = b[1][2]; b[1][2] = null; b[3][3] = b[1][3]; b[1][3] = null; return b; }
+        },
+        {
+          title: 'Tuxedo Queen’s Gambit', icon: '👑',
+          prompt: 'Opponent played 1...d5! Offer the Queen’s Gambit with 2.c4!',
+          hint: 'c2 → c4', from: { r:6, c:2 }, to: { r:4, c:2 },
+          setup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[3][3] = b[1][3]; b[1][3] = null; return b; },
+          followPrompt: 'They declined with e6! Develop your Orange Cat to c3!',
+          followHint: 'b1 → c3', fFrom: { r:7, c:1 }, fTo: { r:5, c:2 },
+          followSetup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[4][2] = b[6][2]; b[6][2] = null; b[3][3] = b[1][3]; b[1][3] = null; b[2][4] = b[1][4]; b[1][4] = null; return b; }
+        },
+        {
+          title: 'Hairball Vienna', icon: '⚔️',
+          prompt: 'Opponent mirrored 1...e5! Launch the Vienna with 2.Nc3!',
+          hint: 'b1 → c3', from: { r:7, c:1 }, to: { r:5, c:2 },
+          setup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; },
+          followPrompt: 'Now unleash the Vienna Gambit with f4!',
+          followHint: 'f2 → f4', fFrom: { r:6, c:5 }, fTo: { r:4, c:5 },
+          followSetup: () => { const b = initBoard(); b[4][4] = b[6][4]; b[6][4] = null; b[5][2] = b[7][1]; b[7][1] = null; b[3][4] = b[1][4]; b[1][4] = null; b[2][5] = b[0][6]; b[0][6] = null; return b; }
+        }
+      ];
+
+      // Add remaining 12 distinct Unit 2 openings using real opponent setups + tactical responses
+      const EXTRA_U2 = [
+        ['Box King Indian', 'f1 → c4', {r:7,c:5}, {r:4,c:2}],
+        ['Orange Knight Reti', 'g1 → f3', {r:7,c:6}, {r:5,c:5}],
+        ['Sphynx London System', 'c1 → f4', {r:7,c:2}, {r:4,c:5}],
+        ['Nine Lives Slav', 'c2 → c4', {r:6,c:2}, {r:4,c:2}],
+        ['Pounce Scotch', 'd2 → d4', {r:6,c:3}, {r:4,c:3}],
+        ['Sleigh Italian', 'f1 → c4', {r:7,c:5}, {r:4,c:2}],
+        ['Double Loaf Benoni', 'd4 → d5', {r:4,c:3}, {r:3,c:3}],
+        ['Claw Catalan', 'g2 → g3', {r:6,c:6}, {r:5,c:6}],
+        ['Purrfect Pirc', 'b1 → c3', {r:7,c:1}, {r:5,c:2}],
+        ['Tinsel Trompowsky', 'c1 → g5', {r:7,c:2}, {r:3,c:6}],
+        ['Meow Grunfeld', 'c2 → c4', {r:6,c:2}, {r:4,c:2}],
+        ['Smudge Nimzo-Indian', 'c2 → c4', {r:6,c:2}, {r:4,c:2}]
+      ];
+
+      UNIT2_OPENINGS.forEach((op, idx) => {
+        LESSONS.push({
+          id: LESSONS.length, unit: 2, title: op.title, icon: op.icon, shape: idx % 2 === 0 ? 'circle' : 'diamond',
+          steps: [
+            { prompt: op.prompt, hint: op.hint, from: op.from, to: op.to, setup: op.setup },
+            { prompt: op.followPrompt, hint: op.followHint, from: op.fFrom, to: op.fTo, setup: op.followSetup },
+            { prompt: `Punish! Capture the hanging piece in the ${op.title}!`, hint: 'Take the undefended piece!', from: { r:5, c:5 }, to: { r:3, c:4 }, setup: () => { const b = op.followSetup(); place(b, 3, 4, 'b', 'P'); place(b, 5, 5, 'w', 'N'); return b; } },
+            { prompt: `Finish the ${op.title} by tucking your Box King!`, hint: 'e1 → g1', from: { r:7, c:4 }, to: { r:7, c:6 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,7,'w','R'); place(b,0,4,'b','K'); return b; } }
+          ]
+        });
+      });
+
+      EXTRA_U2.forEach(([name, hint, f, t], idx) => {
+        LESSONS.push({
+          id: LESSONS.length, unit: 2, title: name, icon: idx % 2 === 0 ? '📖' : '⚔️', shape: idx % 2 === 0 ? 'circle' : 'diamond',
+          steps: [
+            { prompt: `Opponent responded! Play the key ${name} move (${hint}).`, hint, from: f, to: t, setup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[3][4] = b[1][4]; b[1][4] = null; b[2][5] = b[0][6]; b[0][6] = null; return b; } },
+            { prompt: `Take the free Black pawn on e5!`, hint: 'd4 × e5', from: { r:4, c:3 }, to: { r:3, c:4 }, setup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; } },
+            { prompt: `Develop your Orange Cat to attack the center!`, hint: 'g1 → f3', from: { r:7, c:6 }, to: { r:5, c:5 }, setup: () => initBoard() },
+            { prompt: `Pounce Passant bonus drill! Capture e5×d6!`, hint: 'e5 × d6 (PP)', from: { r:3, c:4 }, to: { r:2, c:3 }, epCap: { r:3, c:3 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,3,4,'w','P'); place(b,3,3,'b','P'); return b; } }
+          ]
+        });
+      });
+
+      // Unit 3: Mastery Finale (5 lessons)
+      LESSONS.push(
+        { id: LESSONS.length, unit: 3, title: 'Grandmewster Endgame', icon: '👑', shape: 'circle', steps: [
+          { prompt: 'Push your Tuxedo Cat to promote!', hint: 'e7 → e8', from: { r:1, c:4 }, to: { r:0, c:4 }, setup: () => { const b = makeEmpty(); place(b,1,4,'w','P'); place(b,7,4,'w','K'); place(b,0,0,'b','K'); return b; } },
+          { prompt: 'Capture the blocking pawn to promote!', hint: 'd7 × e8', from: { r:1, c:3 }, to: { r:0, c:4 }, setup: () => { const b = makeEmpty(); place(b,1,3,'w','P'); place(b,0,4,'b','R'); place(b,7,4,'w','K'); place(b,0,0,'b','K'); return b; } },
+          { prompt: 'Cut off the enemy Box King with your Rook!', hint: 'a1 → a7', from: { r:7, c:0 }, to: { r:1, c:0 }, setup: () => { const b = makeEmpty(); place(b,7,0,'w','R'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'Deliver checkmate on a8!', hint: 'a7 → a8', from: { r:1, c:0 }, to: { r:0, c:0 }, setup: () => { const b = makeEmpty(); place(b,1,0,'w','R'); place(b,2,4,'w','K'); place(b,0,4,'b','K'); return b; } }
+        ]},
+        { id: LESSONS.length, unit: 3, title: 'EH Gambit Finale', icon: '🏆', shape: 'diamond', steps: [
+          { prompt: 'Sacrifice your Maine Coon on e7 to bait the King!', hint: 'e4 → e7', from: { r:4, c:4 }, to: { r:1, c:4 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,1,4,'b','R'); place(b,4,4,'w','Q'); place(b,2,3,'w','N'); place(b,7,4,'w','K'); return b; } },
+          { prompt: 'Take the hanging Rook with your Orange Cat!', hint: 'd5 × e7', from: { r:3, c:3 }, to: { r:1, c:4 }, setup: () => { const b = makeEmpty(); place(b,0,6,'b','K'); place(b,1,4,'b','R'); place(b,3,3,'w','N'); place(b,7,4,'w','K'); return b; } },
+          { prompt: 'Double-check threat! Slide Rook to d8!', hint: 'd1 → d8', from: { r:7, c:3 }, to: { r:0, c:3 }, setup: () => { const b = makeEmpty(); place(b,0,6,'b','K'); place(b,7,3,'w','R'); place(b,7,4,'w','K'); return b; } },
+          { prompt: 'Checkmate on f7!', hint: 'h5 × f7', from: { r:3, c:7 }, to: { r:1, c:5 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,1,5,'b','P'); place(b,3,7,'w','Q'); place(b,4,2,'w','B'); place(b,7,4,'w','K'); return b; } }
+        ]}
+      );
+
+      // Unit 4: Christmas Unit (5 festive lessons)
+      LESSONS.push(
+        { id: LESSONS.length, unit: 4, title: 'Santa Paws Mate', icon: '🎅', shape: 'circle', steps: [
+          { prompt: 'Christmas Unit: Drop your Tuxedo Cat down the e4 chimney!', hint: 'e2 → e4', from: { r:6, c:4 }, to: { r:4, c:4 }, setup: () => initBoard() },
+          { prompt: 'Christmas Unit: Capture the gift pawn on e5!', hint: 'd4 × e5', from: { r:4, c:3 }, to: { r:3, c:4 }, setup: () => { const b = initBoard(); b[4][3] = b[6][3]; b[6][3] = null; b[3][4] = b[1][4]; b[1][4] = null; return b; } },
+          { prompt: 'Christmas Unit: Rudolph Sleigh Jump to c3!', hint: 'b1 → c3', from: { r:7, c:1 }, to: { r:5, c:2 }, setup: () => initBoard() },
+          { prompt: 'Christmas Unit Final: Deliver checkmate on f7!', hint: 'h5 × f7', from: { r:3, c:7 }, to: { r:1, c:5 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,1,5,'b','P'); place(b,3,7,'w','Q'); place(b,4,2,'w','B'); place(b,7,4,'w','K'); return b; } }
+        ]},
+        { id: LESSONS.length + 1, unit: 4, title: 'Frosty Loaf Defense', icon: '☃️', shape: 'diamond', steps: [
+          { prompt: 'Smol snow shield! Tuck your Box King kingside!', hint: 'e1 → g1', from: { r:7, c:4 }, to: { r:7, c:6 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,7,7,'w','R'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'Capture the invading snowball pawn on d5!', hint: 'e4 × d5', from: { r:4, c:4 }, to: { r:3, c:3 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,4,4,'w','P'); place(b,3,3,'b','P'); return b; } },
+          { prompt: 'Park your Sphynx in the d4 Cardboard Box for a shield!', hint: 'b2 → d4', from: { r:6, c:1 }, to: { r:4, c:3 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,0,4,'b','K'); place(b,6,1,'w','B'); return b; } },
+          { prompt: 'Capture the enemy Rook hiding on a8!', hint: 'h8 × a8', from: { r:0, c:7 }, to: { r:0, c:0 }, setup: () => { const b = makeEmpty(); place(b,7,4,'w','K'); place(b,1,4,'b','K'); place(b,0,7,'w','R'); place(b,0,0,'b','R'); return b; } }
+        ]},
+        { id: LESSONS.length + 2, unit: 4, title: 'Rudolph Sleigh Gambit', icon: '🦌', shape: 'circle', steps: [
+          { prompt: 'Zoom forward with your Orange Cat to f3!', hint: 'g1 → f3', from: { r:7, c:6 }, to: { r:5, c:5 }, setup: () => initBoard() },
+          { prompt: 'Sacrifice a Tuxedo Cat on f7 to lure the Box King!', hint: 'e6 × f7', from: { r:2, c:4 }, to: { r:1, c:5 }, setup: () => { const b = makeEmpty(); place(b,0,4,'b','K'); place(b,1,5,'b','P'); place(b,2,4,'w','P'); place(b,4,2,'w','B'); place(b,7,4,'w','K'); return b; } },
+          { prompt: 'Fork the Box King & Maine Coon from e5!', hint: 'd3 → e5', from: { r:5, c:3 }, to: { r:3, c:4 }, setup: () => { const b = makeEmpty(); place(b,1,3,'b','K'); place(b,1,5,'b','Q'); place(b,5,3,'w','N'); place(b,7,4,'w','K'); return b; } },
+          { prompt: 'Checkmate down the sleigh lane on e8!', hint: 'e1 → e8', from: { r:7, c:4 }, to: { r:0, c:4 }, setup: () => { const b = makeEmpty(); place(b,0,6,'b','K'); place(b,1,5,'b','P'); place(b,1,6,'b','P'); place(b,1,7,'b','P'); place(b,7,4,'w','R'); place(b,7,0,'w','K'); return b; } }
+        ]}
+      );
+
+      // Unit 0: Smol Bean Tutorials (prepended for beginners)
+      LESSONS.unshift(
+        { id: 100, unit: 0, title: 'Smol Bean: Tuxedo Cat', icon: '🐾', shape: 'circle', steps: [
+          { prompt: 'Welcome Smol Bean! Tuxedo Cats walk forward. Move e2→e4!', hint: 'e2 → e4', from: { r:6, c:4 }, to: { r:4, c:4 }, setup: () => { const b = makeEmpty(); place(b,6,4,'w','P'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'They capture diagonally! Capture the pawn on d5!', hint: 'e4 × d5', from: { r:4, c:4 }, to: { r:3, c:3 }, setup: () => { const b = makeEmpty(); place(b,4,4,'w','P'); place(b,3,3,'b','P'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'Reach the top row to earn Catnip! Push e7→e8!', hint: 'e7 → e8', from: { r:1, c:4 }, to: { r:0, c:4 }, setup: () => { const b = makeEmpty(); place(b,1,4,'w','P'); place(b,7,4,'w','K'); place(b,0,0,'b','K'); return b; } },
+          { prompt: 'Move your other Tuxedo Cat d2→d4 into the Box!', hint: 'd2 → d4', from: { r:6, c:3 }, to: { r:4, c:3 }, setup: () => { const b = makeEmpty(); place(b,6,3,'w','P'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } }
+        ]},
+        { id: 101, unit: 0, title: 'Smol Bean: Orange & Rook', icon: '🍊', shape: 'diamond', steps: [
+          { prompt: 'Orange Cats jump in an L-shape! Jump b1→c3!', hint: 'b1 → c3', from: { r:7, c:1 }, to: { r:5, c:2 }, setup: () => { const b = makeEmpty(); place(b,7,1,'w','N'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'Capture the pawn using an L-jump! c3×d5!', hint: 'c3 × d5', from: { r:5, c:2 }, to: { r:3, c:3 }, setup: () => { const b = makeEmpty(); place(b,5,2,'w','N'); place(b,3,3,'b','P'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'British Shorthairs (Rooks) zoom straight! Slide a1→a8!', hint: 'a1 → a8', from: { r:7, c:0 }, to: { r:0, c:0 }, setup: () => { const b = makeEmpty(); place(b,7,0,'w','R'); place(b,7,4,'w','K'); place(b,0,4,'b','K'); return b; } },
+          { prompt: 'Capture the enemy pawn straight ahead! a8×d8!', hint: 'a8 × d8', from: { r:0, c:0 }, to: { r:0, c:3 }, setup: () => { const b = makeEmpty(); place(b,0,0,'w','R'); place(b,0,3,'b','P'); place(b,7,4,'w','K'); place(b,1,7,'b','K'); return b; } }
+        ]}
+      );
+
+      let lsIdx = getDailyIndex(LESSONS.length, 'ls'), lsBoard = [], lsSel = null, lsStep = 0;
+
+      function currentLessonStep() {
+        const ls = LESSONS[lsIdx];
+        return (ls.steps && ls.steps[lsStep]) ? ls.steps[lsStep] : ls;
+      }
+
+      function renderLessonHub() {
+        const dailyLs = getDailyIndex(LESSONS.length, 'ls');
+        $('lsHubAvatar').innerHTML = coachSVG(profile.coach);
+        const path = $('lessonPath');
+        path.innerHTML = '';
+        let lastUnit = -1;
+        LESSONS.forEach((ls, i) => {
+          const unit = ls.unit !== undefined ? ls.unit : 1;
+          if (unit !== lastUnit) {
+            lastUnit = unit;
+            const hdr = document.createElement('div');
+            hdr.className = 'unit-header';
+            hdr.textContent = unit === 0 ? 'Unit 0 · 🐾 Smol Bean Tutorials' : (unit === 1 ? 'Unit 1 · Fundamentals' : (unit === 2 ? 'Unit 2 · 18 Openings & Traps' : (unit === 3 ? 'Unit 3 · Mastery Finale' : 'Unit 4 · 🎄 Christmas Special')));
+            path.appendChild(hdr);
+          }
+          const done = profile.lessonsDone.includes(ls.id);
+          const isDaily = ls.id === dailyLs;
+          const wrap = document.createElement('div');
+          wrap.className = 'lesson-node-wrap ' + (i % 2 === 0 ? 'left' : 'right');
+          wrap.innerHTML = `<button class="lesson-node ${ls.shape} ${done ? 'done' : ''}" data-ls="${ls.id}" style="${isDaily ? 'box-shadow:0 0 0 4px #e58f2a, 0 10px 22px rgba(0,0,0,0.45);' : ''}"><span>${done ? '✓' : ls.icon}</span></button><div class="lesson-node-label">${isDaily ? '⭐ Daily: ' : ''}${ls.title} (4 puzzles)</div>`;
+          wrap.querySelector('button').addEventListener('click', () => { playSFX('click'); openLesson(ls.id); });
+          path.appendChild(wrap);
+        });
+      }
+
+      function openLesson(id, step) {
+        lsIdx = id; lsStep = step || 0;
+        const st = currentLessonStep();
+        lsBoard = st.setup(); lsSel = null;
+        $('lessonHub').style.display = 'none';
+        $('lessonActive').style.display = 'block';
+        $('lsTitle').textContent = `${LESSONS[id].title} (${lsStep + 1}/4)`;
+        $('lsPrompt').textContent = st.prompt;
+        $('lsCoachAvatar').innerHTML = coachSVG(profile.coach);
+        $('lsProgressBar').style.width = `${((lsStep + 1) / 4) * 100}%`;
+        renderMiniBoard('lessonBoard', lsBoard, lsSel, onLsClick);
+      }
+
+      function onLsClick(r, c) {
+        const ls = LESSONS[lsIdx];
+        const st = currentLessonStep();
+        if (!lsSel) {
+          if (lsBoard[r][c] && lsBoard[r][c].color === 'w') { lsSel = { r, c }; renderMiniBoard('lessonBoard', lsBoard, lsSel, onLsClick); }
+          return;
+        }
+        if (lsSel.r === st.from.r && lsSel.c === st.from.c && r === st.to.r && c === st.to.c) {
+          if (st.epCap) lsBoard[st.epCap.r][st.epCap.c] = null;
+          lsBoard[r][c] = lsBoard[lsSel.r][lsSel.c];
+          lsBoard[lsSel.r][lsSel.c] = null;
+          playSFX('purrfect');
+          if (lsStep < 3) {
+            setTimeout(() => openLesson(lsIdx, lsStep + 1), 350);
+          } else {
+            if (!profile.lessonsDone.includes(ls.id)) { profile.lessonsDone.push(ls.id); saveVal('po_ls_done', profile.lessonsDone); }
+            const nextLs = LESSONS[lsIdx + 1];
+            const isEndOfUnit = !nextLs || nextLs.unit !== ls.unit;
+            if (isEndOfUnit) {
+              let prizeMsg = `🎉 Unit ${ls.unit} Complete!`;
+              if (!profile.unitTrophies.includes(ls.unit)) {
+                profile.unitTrophies.push(ls.unit);
+                saveVal('po_unit_trophies', profile.unitTrophies);
+                profile.meowlo += 50;
+                saveVal('po_elo', String(profile.meowlo));
+                prizeMsg += ' +50 MeowLO & Unit Trophy 🏆!';
+                if (ls.unit === 4 && !profile.candyUnlocked) {
+                  profile.candyUnlocked = true;
+                  saveVal('po_candy', '1');
+                  prizeMsg += ' Unlocked 🎄 Candy Cane Cat Skin!';
+                }
+                if (ls.unit === 3 && !profile.goldenUnlocked) {
+                  profile.goldenUnlocked = true;
+                  saveVal('po_golden', '1');
+                  prizeMsg += ' Unlocked Golden Litterbox Board!';
+                }
+                updateProfileUI();
+              }
+              $('lsPrompt').textContent = `${prizeMsg} Returning to Lessons Hub...`;
+              $('lsProgressBar').style.width = '100%';
+              playSFX('win');
+              setTimeout(() => {
+                $('lessonActive').style.display = 'none';
+                $('lessonHub').style.display = 'block';
+                renderLessonHub();
+              }, 1400);
+            } else {
+              $('lsPrompt').textContent = `Purrfect! 🐾✨ Completed all 4 puzzles in ${ls.title}!`;
+              $('lsProgressBar').style.width = '100%';
+            }
+          }
+        } else {
+          playSFX('hurrible');
+          $('lsPrompt').textContent = `Try Hint: ${ls.hint}`;
+        }
+        lsSel = null;
+        renderMiniBoard('lessonBoard', lsBoard, null, onLsClick);
+      }
+
+      function detectOpening(snaps, color) {
+        const first = snaps.slice(1).find(s => (color === 'w' && s.move && !s.move.includes('Opp')) || color === 'b');
+        const m = first && first.move ? first.move : '';
+        if (m.includes('d2→d4')) return 'Cardboard Box Gambit';
+        if (m.includes('e2→e4')) return 'Unboxening Classical';
+        if (m.includes('g1→f3') || m.includes('b1→c3')) return 'Orange Cat Zoomies';
+        if (m.includes('c7→c5')) return 'Zoomies Sicilian';
+        if (m.includes('e7→e5')) return 'Symmetrical Loaf Defense';
+        if (m.includes('d7→d5')) return 'Box Counter-Claim';
+        return color === 'w' ? 'The Unboxening' : 'Nine Lives Defense';
+      }
+
+      function renderReviewList() {
+        const list = $('matchHistoryList');
+        if (!list) return;
+        if (!matchHistory || !matchHistory.length) {
+          list.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:28px 12px; font-style:italic;">No finished matches yet! Play and finish a game to review it here with openings, eval bars, and floating move badges.</div>`;
+          return;
+        }
+        list.innerHTML = matchHistory.map((m, idx) => {
+          const col = m.result === 'Win' ? 'var(--accent)' : (m.result === 'Loss' ? '#ef4444' : 'var(--accent-orange)');
+          return `<div class="move-row" style="cursor:pointer; padding:10px 12px;" data-rv-idx="${idx}">
+            <div>
+              <div style="font-weight:900; font-size:0.9rem;">vs. ${m.opp} <span style="color:var(--text-muted); font-size:0.75rem;">(${m.elo})</span></div>
+              <div style="font-size:0.72rem; color:var(--text-muted);">${m.moves} moves · ${m.date || ''}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="badge" style="background:${col};">${m.result}</span>
+              <span style="font-size:0.85rem; color:var(--text-muted);">›</span>
+            </div>
+          </div>`;
+        }).join('');
+        list.querySelectorAll('[data-rv-idx]').forEach(row => {
+          row.addEventListener('click', () => openReview(parseInt(row.dataset.rvIdx, 10)));
+        });
+      }
+
+      function openReview(idx) {
+        rvMatch = matchHistory[idx];
+        if (!rvMatch || !rvMatch.snapshots || !rvMatch.snapshots.length) return;
+        $('reviewPicker').style.display = 'none';
+        $('reviewReplay').style.display = 'block';
+        $('rvMatchTitle').textContent = `vs. ${rvMatch.opp} (${rvMatch.result})`;
+        $('rvCoachAvatar').innerHTML = coachSVG(profile.coach);
+
+        const strip = $('rvMoveStrip');
+        strip.innerHTML = rvMatch.snapshots.map((s, i) => `
+          <button class="btn btn-dark btn-sm" data-rv-step="${i}" style="flex-shrink:0;">
+            ${i === 0 ? 'Start' : i + '.'}
+          </button>
+        `).join('');
+        strip.querySelectorAll('[data-rv-step]').forEach(btn => {
+          btn.addEventListener('click', () => rvStep(parseInt(btn.dataset.rvStep, 10)));
+        });
+
+        const full = $('rvFullMoveList');
+        full.innerHTML = rvMatch.snapshots.slice(1).map((s, i) => {
+          const rm = s.rating && RATINGS[s.rating] ? RATINGS[s.rating] : null;
+          return `<div class="move-row" style="cursor:pointer;" data-rv-full="${i + 1}">
+            <span><strong>${i + 1}.</strong> ${s.move}</span>
+            ${rm ? `<span class="badge" style="background:${rm.bg};">${rm.sym} ${rm.label}</span>` : ''}
+          </div>`;
+        }).join('');
+        full.querySelectorAll('[data-rv-full]').forEach(row => {
+          row.addEventListener('click', () => rvStep(parseInt(row.dataset.rvFull, 10)));
+        });
+
+        rvStep(0);
+      }
+
+      function rvStep(i) {
+        if (!rvMatch) return;
+        rvIdx = Math.max(0, Math.min(rvMatch.snapshots.length - 1, i));
+        const s = rvMatch.snapshots[rvIdx];
+        renderMiniBoard('reviewBoard', s.board, null, null);
+        // Add floating Chess.com-style rating logo beside the piece in Match Review
+        const rBoard = $('reviewBoard');
+        if (s.rating && RATINGS[s.rating] && s.move && s.move.includes('→')) {
+          const destAlg = s.move.split('→')[1].slice(0, 2);
+          const dc = FILES.indexOf(destAlg[0]);
+          const dr = 8 - parseInt(destAlg[1], 10);
+          if (dc >= 0 && dr >= 0 && dr < 8) {
+            const targetSq = rBoard.children[dr * 8 + dc];
+            if (targetSq) {
+              const rm = RATINGS[s.rating];
+              const rf = document.createElement('span');
+              rf.className = 'rating-float';
+              rf.style.background = rm.bg;
+              rf.textContent = rm.sym.slice(0, 2);
+              rf.title = s.rating === 'Purrfect' ? 'Purrfect! Best move possible!' : rm.label;
+              targetSq.appendChild(rf);
+            }
+          }
+        }
+        $('rvEvalWhite').style.height = Math.max(6, Math.min(94, 50 + (s.eval || 0) * 10)) + '%';
+        const txt = ((s.eval || 0) >= 0 ? '+' : '') + (s.eval || 0).toFixed(1);
+        $('rvEvalBot').textContent = (s.eval || 0) >= 0 ? txt : '';
+        $('rvEvalTop').textContent = (s.eval || 0) < 0 ? txt : '';
+        $('rvMoveHeader').textContent = rvIdx === 0 ? 'Starting Position' : `Move ${rvIdx}: ${s.move}`;
+        const badge = $('rvRatingBadge');
+        if (s.rating && RATINGS[s.rating]) {
+          badge.style.display = 'inline-block';
+          badge.style.background = RATINGS[s.rating].bg;
+          badge.textContent = `${RATINGS[s.rating].sym} ${RATINGS[s.rating].label}`;
+          $('rvCoachText').textContent = s.rating === 'Purrfect'
+            ? 'Purrfect! 🐾✨ That was the best move possible!'
+            : (COACHES[profile.coach].q[s.rating] || 'Solid move!');
+        } else {
+          badge.style.display = 'none';
+          const wOpen = detectOpening(rvMatch.snapshots, 'w');
+          const bOpen = detectOpening(rvMatch.snapshots, 'b');
+          $('rvCoachText').textContent = `Openings — White: ${wOpen} · Black: ${bOpen}. Tap Next or Play to step through!`;
+        }
+      }
+
+      // Themes & Piece Skins
+      function renderThemes() {
+        const grid = $('boardThemeGrid');
+        grid.innerHTML = THEMES.map(t => {
+          const locked = t.secret && !profile.goldenUnlocked;
+          const active = profile.theme === t.id;
+          return `<button class="btn btn-dark" style="flex-direction:column; align-items:flex-start; padding:14px; text-align:left; border-color:${active ? 'var(--accent)' : 'var(--border)'}; opacity:${locked ? '0.55' : '1'};" data-theme="${t.id}" ${locked ? 'disabled' : ''}>
+            <div style="display:flex; gap:6px; margin-bottom:6px;">
+              <span style="width:28px;height:28px;border-radius:6px;background:${t.c1};"></span>
+              <span style="width:28px;height:28px;border-radius:6px;background:${t.c2};"></span>
+            </div>
+            <div style="font-size:0.9rem;">${locked ? '🔒 ' : ''}${t.name}</div>
+            <div style="font-size:0.72rem;color:var(--text-muted);font-weight:500;">${t.desc}</div>
+          </button>`;
+        }).join('');
+        grid.querySelectorAll('[data-theme]').forEach(btn => {
+          btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+        });
+
+        const sGrid = $('pieceSkinGrid');
+        if (sGrid) {
+          sGrid.innerHTML = SKINS.map(s => {
+            const locked = (s.id === 'candy' && !profile.candyUnlocked) || (s.id === 'goldskin' && !profile.goldSkinUnlocked);
+            const active = profile.skin === s.id;
+            return `<button class="btn btn-dark" style="flex-direction:column; align-items:flex-start; padding:14px; text-align:left; border-color:${active ? 'var(--accent)' : 'var(--border)'}; opacity:${locked ? '0.55' : '1'};" data-skin="${s.id}" ${locked ? 'disabled' : ''}>
+              <div style="font-size:0.9rem;">${locked ? '🔒 ' : (active ? '✓ ' : '')}${s.name}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);font-weight:500;">${s.desc}</div>
+            </button>`;
+          }).join('') + `
+            <div style="grid-column:1 / -1; margin-top:8px; display:flex; gap:6px;">
+              <input type="text" id="secretCodeInput" placeholder="Enter secret code..." style="padding:8px 10px; font-size:0.8rem;" />
+              <button class="btn btn-orange btn-sm" id="secretCodeBtn">Unlock</button>
+            </div>
+          `;
+          sGrid.querySelectorAll('[data-skin]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              profile.skin = btn.dataset.skin;
+              saveVal('po_skin', profile.skin);
+              renderThemes();
+              renderPlayBoard();
+            });
+          });
+          const scBtn = $('secretCodeBtn');
+          if (scBtn) {
+            scBtn.addEventListener('click', () => {
+              const code = ($('secretCodeInput').value || '').trim().toUpperCase();
+              if (code === 'MEOWVIP') {
+                profile.goldSkinUnlocked = true;
+                profile.goldenUnlocked = true;
+                saveVal('po_goldskin', '1');
+                saveVal('po_golden', '1');
+                playSFX('win');
+                renderThemes();
+              } else if (code === 'SANTA2026') {
+                profile.candyUnlocked = true;
+                saveVal('po_candy', '1');
+                playSFX('purrfect');
+                renderThemes();
+              }
+            });
+          }
+        }
+      }
+
+      function applyTheme(id) {
+        profile.theme = id;
+        document.body.className = id === 'default' ? '' : `theme-${id}`;
+        saveVal('po_theme', id);
+        renderThemes();
+      }
+
+      // Tab Switching
+      function switchTab(tab) {
+        document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+        document.querySelectorAll('.nav-btn, .mob-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        if (tab === 'puzzles') { $('puzzleActive').style.display = 'none'; $('puzzleHub').style.display = 'block'; updateDailyBtnState(); }
+        if (tab === 'lessons') { $('lessonActive').style.display = 'none'; $('lessonHub').style.display = 'block'; renderLessonHub(); }
+        if (tab === 'review') { $('reviewReplay').style.display = 'none'; $('reviewPicker').style.display = 'block'; renderReviewList(); }
+        if (tab === 'boards') renderThemes();
+      }
+
+      // Bind all listeners cleanly on DOMContentLoaded
+      document.addEventListener('DOMContentLoaded', () => {
+        // Nav buttons
+        document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+        document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.goto)));
+
+        // Secret paw logo
+        $('secretPawBtn').addEventListener('click', () => {
+          secretClicks++;
+          if (secretClicks >= 3 && !profile.goldenUnlocked) {
+            profile.goldenUnlocked = true;
+            saveVal('po_golden', '1');
+            $('playCoachText').textContent = '✨ SECRET UNLOCKED! Golden Litterbox board is now available in Boards & Secrets!';
+            renderThemes();
+          }
+        });
+
+        // Play buttons
+        $('newGameBtn').addEventListener('click', startNewGame);
+        $('goPlayAgainBtn').addEventListener('click', startNewGame);
+        $('undoBtn').addEventListener('click', () => {
+          if (gameOver || !undoStack.length) return;
+          const s = JSON.parse(undoStack.pop());
+          board = s.board; lastMove = s.lastMove; epTarget = s.epTarget; lives = s.lives;
+          orangeUsed = s.orangeUsed; shields = s.shields; moveLog = s.moveLog;
+          snapshots = s.snapshots; fullMove = s.fullMove; moveBonus = s.moveBonus;
+          turn = 'w'; selected = null; legalMoves = []; doubleJump = null;
+          $('doubleJumpBanner').style.display = 'none';
+          renderPlayBoard(); renderMoveLog(); updateEval(); updateHeaders();
+        });
+        $('hintBtn').addEventListener('click', () => {
+          const ms = getAllLegal(board, 'w');
+          if (!ms.length) return;
+          let best = ms[0], sc = -9999;
+          for (const m of ms) { const v = evalBoard(applyMove(board, m.from, m.to).board); if (v > sc) { sc = v; best = m; } }
+          arrows = [{ from: best.from, to: best.to }];
+          renderArrows();
+          $('playCoachText').textContent = `💡 Hint: Move ${PIECE_NAME[best.piece.type]} from ${alg(best.from.r, best.from.c)} to ${alg(best.to.r, best.to.c)}!`;
+        });
+        $('skipDoubleJumpBtn').addEventListener('click', () => {
+          if (!doubleJump) return;
+          const pos = doubleJump; doubleJump = null; selected = null; legalMoves = [];
+          $('doubleJumpBanner').style.display = 'none';
+          finalizeMove({ piece: board[pos.r][pos.c], from: lastMove.from, to: pos, captured: null });
+        });
+
+        // Opponent Mode
+        $('modeBotBtn').addEventListener('click', () => {
+          opponentMode = 'bot';
+          $('modeBotBtn').className = 'btn btn-green btn-sm';
+          $('modeCoachBtn').className = 'btn btn-dark btn-sm';
+          $('modeLocalBtn').className = 'btn btn-dark btn-sm';
+          $('modeMultiBtn').className = 'btn btn-dark btn-sm';
+          $('botPickerWrap').style.display = 'block';
+          $('coachOppInfo').style.display = 'none';
+          $('localOppInfo').style.display = 'none';
+          $('multiOppInfo').style.display = 'none';
+          updateProfileUI(); startNewGame();
+        });
+        $('modeCoachBtn').addEventListener('click', () => {
+          opponentMode = 'coach';
+          $('modeCoachBtn').className = 'btn btn-orange btn-sm';
+          $('modeBotBtn').className = 'btn btn-dark btn-sm';
+          $('modeLocalBtn').className = 'btn btn-dark btn-sm';
+          $('modeMultiBtn').className = 'btn btn-dark btn-sm';
+          $('botPickerWrap').style.display = 'none';
+          $('coachOppInfo').style.display = 'block';
+          $('localOppInfo').style.display = 'none';
+          $('multiOppInfo').style.display = 'none';
+          updateProfileUI(); startNewGame();
+        });
+        $('modeLocalBtn').addEventListener('click', () => {
+          opponentMode = 'local';
+          $('modeLocalBtn').className = 'btn btn-green btn-sm';
+          $('modeBotBtn').className = 'btn btn-dark btn-sm';
+          $('modeCoachBtn').className = 'btn btn-dark btn-sm';
+          $('modeMultiBtn').className = 'btn btn-dark btn-sm';
+          $('botPickerWrap').style.display = 'none';
+          $('coachOppInfo').style.display = 'none';
+          $('localOppInfo').style.display = 'block';
+          $('multiOppInfo').style.display = 'none';
+          updateProfileUI(); startNewGame();
+        });
+        $('modeMultiBtn').addEventListener('click', () => {
+          opponentMode = 'multi';
+          $('modeMultiBtn').className = 'btn btn-green btn-sm';
+          $('modeBotBtn').className = 'btn btn-dark btn-sm';
+          $('modeCoachBtn').className = 'btn btn-dark btn-sm';
+          $('modeLocalBtn').className = 'btn btn-dark btn-sm';
+          $('botPickerWrap').style.display = 'none';
+          $('coachOppInfo').style.display = 'none';
+          $('localOppInfo').style.display = 'none';
+          $('multiOppInfo').style.display = 'block';
+          updateProfileUI(); startNewGame();
+        });
+        $('gamemodeSelect').addEventListener('change', e => {
+          gamemode = e.target.value;
+          if (gamemode === 'festive') applyTheme('festive');
+          startNewGame();
+        });
+        $('copyMultiBtn').addEventListener('click', () => {
+          if (!lastMove) return;
+          const code = alg(lastMove.from.r, lastMove.from.c) + alg(lastMove.to.r, lastMove.to.c);
+          const inp = document.createElement('textarea');
+          inp.value = code; document.body.appendChild(inp); inp.select();
+          document.execCommand('copy'); document.body.removeChild(inp);
+          $('playCoachText').textContent = `📋 Copied move code "${code}" — send it to your friend!`;
+        });
+        $('applyMultiBtn').addEventListener('click', () => {
+          const code = ($('multiCodeInput').value || '').trim().toLowerCase();
+          if (code.length !== 4) return;
+          const fc = FILES.indexOf(code[0]), fr = 8 - parseInt(code[1], 10);
+          const tc = FILES.indexOf(code[2]), tr = 8 - parseInt(code[3], 10);
+          if (inBounds(fr, fc) && inBounds(tr, tc) && board[fr][fc]) {
+            const mv = getLegal(board, fr, fc).find(m => m.r === tr && m.c === tc);
+            if (mv) { executeMove({ r: fr, c: fc }, mv, false); $('multiCodeInput').value = ''; }
+          }
+        });
+        $('botSelect').addEventListener('change', e => { botIdx = parseInt(e.target.value, 10); updateProfileUI(); startNewGame(); });
+
+        // PFP Picker
+        document.querySelectorAll('[data-pfp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            profile.pfp = btn.dataset.pfp;
+            saveVal('po_pfp', profile.pfp);
+            updateProfileUI();
+          });
+        });
+
+        // Puzzles buttons
+        $('pickDailyPuzzleBtn').addEventListener('click', () => {
+          if (profile.dailyDoneDate === new Date().toDateString()) return;
+          $('puzzleHub').style.display = 'none';
+          $('puzzleActive').style.display = 'block';
+          $('pzModeTag').textContent = '⭐ Hard Daily Puzzle (Zero Hints)';
+          loadPuzzle(getDailyIndex(DAILY_PUZZLES.length, 'daily_hard'), true);
+        });
+        $('pickNormalPuzzlesBtn').addEventListener('click', () => {
+          $('puzzleHub').style.display = 'none';
+          $('puzzleActive').style.display = 'block';
+          $('pzModeTag').textContent = '🧩 Normal Puzzles';
+          loadPuzzle(0, false);
+        });
+        $('pzBackToHubBtn').addEventListener('click', () => {
+          $('puzzleActive').style.display = 'none';
+          $('puzzleHub').style.display = 'block';
+        });
+        $('pzHintBtn').addEventListener('click', () => {
+          if (isDailyMode) return;
+          $('pzCoachText').textContent = `💡 Hint: ${currentPuzzle().hint}`;
+        });
+        $('pzPrevBtn').addEventListener('click', () => loadPuzzle(pzIdx - 1, isDailyMode));
+        $('pzNextBtn').addEventListener('click', () => loadPuzzle(pzIdx + 1, isDailyMode));
+        $('lsLibraryBtn')?.addEventListener('click', () => switchTab('cheat'));
+        $('lsNextCta')?.addEventListener('click', () => openLesson((lsIdx + 1) % LESSONS.length));
+        $('lsCloseBtn')?.addEventListener('click', () => { $('lessonActive').style.display = 'none'; $('lessonHub').style.display = 'block'; renderLessonHub(); });
+        $('lsBackBtn')?.addEventListener('click', () => { $('lessonActive').style.display = 'none'; $('lessonHub').style.display = 'block'; renderLessonHub(); });
+        $('lsHintBtn')?.addEventListener('click', () => { $('lsPrompt').textContent = `💡 Hint: ${LESSONS[lsIdx].hint}`; });
+        $('lsNextBtn')?.addEventListener('click', () => openLesson((lsIdx + 1) % LESSONS.length));
+
+        // Review buttons
+        $('rvBackBtn').addEventListener('click', () => { if (rvTimer) { clearInterval(rvTimer); rvTimer = null; $('rvPlayBtn').textContent = '▶ Play'; } $('reviewReplay').style.display = 'none'; $('reviewPicker').style.display = 'block'; });
+        $('rvFirstBtn').addEventListener('click', () => rvStep(0));
+        $('rvPrevBtn').addEventListener('click', () => rvStep(rvIdx - 1));
+        $('rvNextBtn').addEventListener('click', () => rvStep(rvIdx + 1));
+        $('rvLastBtn').addEventListener('click', () => rvMatch && rvStep(rvMatch.snapshots.length - 1));
+        $('rvPlayBtn').addEventListener('click', () => {
+          if (rvTimer) { clearInterval(rvTimer); rvTimer = null; $('rvPlayBtn').textContent = '▶ Play'; return; }
+          $('rvPlayBtn').textContent = '⏸ Pause';
+          rvTimer = setInterval(() => {
+            if (!rvMatch || rvIdx >= rvMatch.snapshots.length - 1) { clearInterval(rvTimer); rvTimer = null; $('rvPlayBtn').textContent = '▶ Play'; return; }
+            rvStep(rvIdx + 1);
+          }, 850);
+        });
+
+        // Initial Boot
+        $('brandCatLogo').innerHTML = catSVG('K', 'w');
+        document.querySelectorAll('.play-cat-ico').forEach(el => { el.innerHTML = catSVG('P', 'w'); });
+        $('loginCatHero').innerHTML = catSVG('K', 'w');
+
+        // Login / Onboarding flow
+        const coachGrid = $('loginCoachGrid');
+        let selectedLoginCoach = profile.coach;
+        function renderLoginCoaches() {
+          coachGrid.innerHTML = Object.keys(COACHES).map(id => `
+            <button type="button" class="coach-pick ${selectedLoginCoach === id ? 'active' : ''}" data-lc="${id}">
+              ${coachSVG(id)}
+              <span>${COACHES[id].name.split(' ')[0]}</span>
+            </button>
+          `).join('');
+          coachGrid.querySelectorAll('[data-lc]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedLoginCoach = btn.dataset.lc;
+              renderLoginCoaches();
+            });
+          });
+        }
+        renderLoginCoaches();
+
+        function goToSetup(provider) {
+          profile.authProvider = provider;
+          saveVal('po_auth', provider);
+          $('loginStepAuth').style.display = 'none';
+          $('loginStepSetup').style.display = 'block';
+        }
+        $('authGoogleBtn').addEventListener('click', () => goToSetup('google'));
+        $('authAppleBtn').addEventListener('click', () => goToSetup('apple'));
+        $('authEmailBtn').addEventListener('click', () => goToSetup('email'));
+        $('finishOnboardingBtn').addEventListener('click', () => {
+          const uname = ($('loginUsername').value || '').trim() || 'CatPlayer';
+          const pass = $('loginSetupPass').value || '';
+          profile.username = uname;
+          profile.coach = selectedLoginCoach;
+          profile.loggedIn = true;
+          saveVal('po_user', uname);
+          saveVal('po_coach', selectedLoginCoach);
+          saveVal('po_loggedin', '1');
+          if (pass) saveVal('po_pass', pass);
+          $('loginOverlay').classList.remove('open');
+          updateProfileUI();
+        });
+        if (!profile.loggedIn) {
+          $('loginOverlay').classList.add('open');
+        }
+
+        $('sfxIcon').textContent = profile.sfxEnabled ? '🔊' : '🔇';
+        $('sfxLabel').textContent = profile.sfxEnabled ? 'SFX: On' : 'SFX: Off';
+        $('sfxToggleBtn').addEventListener('click', () => {
+          profile.sfxEnabled = !profile.sfxEnabled;
+          saveVal('po_sfx', profile.sfxEnabled ? '1' : '0');
+          $('sfxIcon').textContent = profile.sfxEnabled ? '🔊' : '🔇';
+          $('sfxLabel').textContent = profile.sfxEnabled ? 'SFX: On' : 'SFX: Off';
+          if (profile.sfxEnabled) playSFX('click');
+        });
+        applyTheme(profile.theme);
+        updateDailyBtnState();
+        updateProfileUI();
+        startNewGame();
+      });
+  </script>
+</body>
+</html>
